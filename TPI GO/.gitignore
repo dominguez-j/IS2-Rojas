@@ -1,0 +1,27 @@
+# Binarios
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+app
+
+# Test
+*.test
+*.out
+
+# IDEs
+.idea/
+.vscode/
+*.swp
+
+# Entorno y logs
+.env
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Base de datos local
+postgres_data/

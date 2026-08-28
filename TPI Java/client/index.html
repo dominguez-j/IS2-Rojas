@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Discordia</title>
+    <style>
+        :root {
+            --bg: #0d1117;
+            --panel: #11161d;
+            --border: #232b36;
+            --text: #d8dee9;
+            --text-dim: #7d8794;
+            --accent: #5eead4;
+            --accent-dim: #1a3a35;
+            --error: #f87171;
+            --mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        header {
+            border-bottom: 1px solid var(--border);
+            padding: 20px 24px;
+            display: flex;
+            align-items: baseline;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        header h1 {
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            margin: 0;
+            color: var(--text);
+        }
+
+        header h1::before {
+            content: "●";
+            color: var(--accent);
+            margin-right: 8px;
+            font-size: 10px;
+        }
+
+        header p {
+            margin: 0;
+            color: var(--text-dim);
+            font-size: 12.5px;
+        }
+
+        main {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 32px 24px 64px;
+        }
+
+        .connect-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .connect-bar input {
+            flex: 1;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 10px 12px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .connect-bar input:focus {
+            border-color: var(--accent);
+        }
+
+        .connect-bar input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .connect-bar button {
+            background: var(--accent);
+            color: #05201c;
+            border: none;
+            font-family: var(--mono);
+            font-weight: 600;
+            font-size: 13px;
+            padding: 10px 18px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .connect-bar button:hover { filter: brightness(1.08); }
+        .connect-bar button:disabled {
+            background: var(--border);
+            color: var(--text-dim);
+            cursor: not-allowed;
+        }
+
+        .status-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 28px;
+            min-height: 18px;
+            font-size: 12.5px;
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--text-dim);
+            flex-shrink: 0;
+        }
+
+        .status-row.connecting .dot { background: #eab308; }
+        .status-row.open .dot { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+        .status-row.closed .dot { background: var(--text-dim); }
+        .status-row.error .dot { background: var(--error); }
+
+        .status-row .status-text.error-text { color: var(--error); }
+
+        #messages {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+        }
+
+        .msg {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 12px 14px;
+            animation: appear 0.25s ease;
+        }
+
+        .msg + .msg { margin-top: 8px; }
+
+        @keyframes appear {
+            from { opacity: 0; transform: translateY(-4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .msg.just-updated {
+            border-color: var(--accent);
+        }
+
+        .msg-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            color: var(--text-dim);
+            font-size: 11.5px;
+        }
+
+        .msg-meta .author {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .msg-meta .id {
+            color: var(--text-dim);
+        }
+
+        .msg-content {
+            color: var(--text);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .msg-footer {
+            margin-top: 6px;
+            font-size: 10.5px;
+            color: var(--text-dim);
+        }
+
+        .edited-badge {
+            color: #eab308;
+            margin-left: 6px;
+        }
+
+        .empty-state {
+            color: var(--text-dim);
+            font-size: 13px;
+            padding: 40px 0;
+            text-align: center;
+        }
+
+        .chat-box {
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 14px;
+            max-height: 50vh;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+
+        .chat-box::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .chat-box::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 4px;
+        }
+
+        .chat-box::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .section-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-dim);
+            margin: 0 0 10px;
+        }
+
+        .channels-section {
+            margin-bottom: 36px;
+            padding-bottom: 28px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .create-channel-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+
+        .create-channel-bar input {
+            flex: 1;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 9px 12px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .create-channel-bar input:focus { border-color: var(--accent); }
+        .create-channel-bar input::placeholder { color: var(--text-dim); }
+
+        .create-channel-bar button {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent-dim);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 9px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .create-channel-bar button:hover { background: var(--accent-dim); }
+        .create-channel-bar button:disabled {
+            color: var(--text-dim);
+            border-color: var(--border);
+            cursor: not-allowed;
+        }
+
+        .channel-form-error {
+            color: var(--error);
+            font-size: 12px;
+            margin: -6px 0 14px;
+            min-height: 15px;
+        }
+
+        .channel-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .channel-chip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        .channel-chip:hover { border-color: var(--accent); }
+        .channel-chip.selected { border-color: var(--accent); background: var(--accent-dim); }
+
+        .channel-chip .name { color: var(--text); }
+        .channel-chip .chip-id { color: var(--text-dim); font-size: 11px; }
+
+        .channel-list-empty {
+            color: var(--text-dim);
+            font-size: 12.5px;
+            padding: 10px 0;
+        }
+
+        .compose-section {
+            margin-bottom: 24px;
+        }
+
+        .compose-editing-banner {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--accent-dim);
+            border: 1px solid var(--accent);
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+
+        .compose-editing-banner.visible { display: flex; }
+
+        .compose-editing-banner button {
+            background: transparent;
+            border: none;
+            color: var(--accent);
+            font-family: var(--mono);
+            font-size: 12px;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .compose-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .compose-row input[type="number"] {
+            width: 110px;
+            flex-shrink: 0;
+        }
+
+        .compose-row input,
+        .compose-row textarea {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 13px;
+            padding: 9px 12px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .compose-row input:focus,
+        .compose-row textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .compose-row input::placeholder,
+        .compose-row textarea::placeholder {
+            color: var(--text-dim);
+        }
+
+        .compose-row textarea {
+            flex: 1;
+            resize: vertical;
+            min-height: 40px;
+            max-height: 140px;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .compose-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .compose-actions button {
+            background: var(--accent);
+            color: #05201c;
+            border: none;
+            font-family: var(--mono);
+            font-weight: 600;
+            font-size: 13px;
+            padding: 9px 18px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .compose-actions button:hover { filter: brightness(1.08); }
+        .compose-actions button:disabled {
+            background: var(--border);
+            color: var(--text-dim);
+            cursor: not-allowed;
+        }
+
+        .compose-error {
+            color: var(--error);
+            font-size: 12px;
+            margin: 6px 0 0;
+            min-height: 15px;
+        }
+
+        .msg-edit-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            font-family: var(--mono);
+            font-size: 11px;
+            text-decoration: underline;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .msg-edit-btn:hover { color: var(--accent); }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Discordia</h1>
+</header>
+
+<main>
+    <section class="channels-section">
+        <p class="section-label">Channels</p>
+
+        <div class="create-channel-bar">
+            <input
+                    type="text"
+                    id="newChannelNameInput"
+                    placeholder="New channel name"
+                    maxlength="50"
+            />
+            <button id="createChannelBtn">Create channel</button>
+        </div>
+        <div class="channel-form-error" id="channelFormError"></div>
+
+        <div class="channel-list" id="channelList">
+            <div class="channel-list-empty">Loading channels…</div>
+        </div>
+    </section>
+
+    <div class="connect-bar">
+        <input
+                type="number"
+                id="channelIdInput"
+                placeholder="Channel ID, e.g. 1"
+                min="1"
+        />
+        <button id="connectBtn">Connect</button>
+    </div>
+
+    <div class="status-row" id="statusRow">
+        <span class="dot"></span>
+        <span class="status-text" id="statusText">Waiting to connect</span>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div id="messages"></div>
+        <div class="empty-state" id="emptyState">
+            No messages yet. Connect to a channel to see them live.
+        </div>
+    </div>
+
+    <section class="compose-section">
+        <div class="compose-editing-banner" id="editingBanner">
+            <span id="editingBannerText"></span>
+            <button id="cancelEditBtn">Cancel edit</button>
+        </div>
+        <div class="compose-row">
+            <input
+                    type="number"
+                    id="authorIdInput"
+                    placeholder="Author ID"
+                    min="1"
+            />
+            <textarea
+                    id="contentInput"
+                    placeholder="Write a message…"
+                    maxlength="2000"
+            ></textarea>
+        </div>
+        <div class="compose-actions">
+            <button id="sendBtn" disabled>Send</button>
+        </div>
+        <div class="compose-error" id="composeError"></div>
+    </section>
+</main>
+
+<script>
+    const BACKEND_HTTP = "http://localhost:8080";
+    const BACKEND_WS = "ws://localhost:8080";
+
+    const channelIdInput = document.getElementById("channelIdInput");
+    const connectBtn = document.getElementById("connectBtn");
+    const statusRow = document.getElementById("statusRow");
+    const statusText = document.getElementById("statusText");
+    const messagesEl = document.getElementById("messages");
+    const emptyState = document.getElementById("emptyState");
+    const chatBox = document.getElementById("chatBox");
+
+    const newChannelNameInput = document.getElementById("newChannelNameInput");
+    const createChannelBtn = document.getElementById("createChannelBtn");
+    const channelFormError = document.getElementById("channelFormError");
+    const channelListEl = document.getElementById("channelList");
+
+    let socket = null;
+
+    function renderChannelList(channels) {
+        channelListEl.innerHTML = "";
+
+        if (!channels || channels.length === 0) {
+            channelListEl.innerHTML =
+                '<div class="channel-list-empty">No channels yet. Create one above.</div>';
+            return;
+        }
+
+        for (const channel of channels) {
+            const chip = document.createElement("div");
+            chip.className = "channel-chip";
+            chip.dataset.channelId = String(channel.id);
+            if (String(channel.id) === channelIdInput.value) {
+                chip.classList.add("selected");
+            }
+            chip.innerHTML = `
+        <span class="name">${escapeHtml(channel.name)}</span>
+        <span class="chip-id">#${channel.id}</span>
+      `;
+            chip.addEventListener("click", () => {
+                channelIdInput.value = channel.id;
+                document
+                    .querySelectorAll(".channel-chip")
+                    .forEach((el) => el.classList.remove("selected"));
+                chip.classList.add("selected");
+                connect();
+            });
+            channelListEl.appendChild(chip);
+        }
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    async function loadChannels() {
+        try {
+            const res = await fetch(`${BACKEND_HTTP}/channels`);
+            if (!res.ok) throw new Error("Could not load the channel list");
+            const body = await res.json();
+            renderChannelList(body.data);
+        } catch (err) {
+            channelListEl.innerHTML =
+                '<div class="channel-list-empty">Couldn\'t load channels. Is the service running?</div>';
+        }
+    }
+
+    async function createChannel() {
+        const name = newChannelNameInput.value.trim();
+        channelFormError.textContent = "";
+
+        if (!name) {
+            channelFormError.textContent = "Name cannot be empty.";
+            return;
+        }
+
+        createChannelBtn.disabled = true;
+        try {
+            const res = await fetch(`${BACKEND_HTTP}/channels`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name }),
+            });
+
+            if (!res.ok) {
+                const problem = await res.json().catch(() => null);
+                channelFormError.textContent =
+                    (problem && problem.detail) || "Couldn't create the channel.";
+                return;
+            }
+
+            const body = await res.json();
+            newChannelNameInput.value = "";
+            await loadChannels();
+            channelIdInput.value = body.data.id;
+        } catch (err) {
+            channelFormError.textContent = "Network error creating the channel.";
+        } finally {
+            createChannelBtn.disabled = false;
+        }
+    }
+
+    createChannelBtn.addEventListener("click", createChannel);
+    newChannelNameInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") createChannel();
+    });
+
+    loadChannels();
+
+    const authorIdInput = document.getElementById("authorIdInput");
+    const contentInput = document.getElementById("contentInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const composeError = document.getElementById("composeError");
+    const editingBanner = document.getElementById("editingBanner");
+    const editingBannerText = document.getElementById("editingBannerText");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+
+    let editingMessageId = null;
+
+    function startEdit(message) {
+        editingMessageId = message.id;
+        contentInput.value = message.content;
+        editingBannerText.textContent = `Editing message #${message.id} (author #${message.authorId})`;
+        editingBanner.classList.add("visible");
+        composeError.textContent = "";
+        contentInput.focus();
+    }
+
+    function cancelEdit() {
+        editingMessageId = null;
+        contentInput.value = "";
+        editingBanner.classList.remove("visible");
+        composeError.textContent = "";
+    }
+
+    function sendCurrentMessage() {
+        composeError.textContent = "";
+
+        if (!socket || socket.readyState !== WebSocket.OPEN) {
+            composeError.textContent = "There is no open connection to any channel.";
+            return;
+        }
+
+        const authorId = authorIdInput.value.trim();
+        const content = contentInput.value.trim();
+
+        if (!authorId) {
+            composeError.textContent = "Enter an author ID.";
+            return;
+        }
+        if (!content) {
+            composeError.textContent = "Message cannot be empty.";
+            return;
+        }
+
+        const event = { authorId: Number(authorId), content };
+        if (editingMessageId !== null) {
+            event.id = editingMessageId;
+        }
+
+        socket.send(JSON.stringify(event));
+        contentInput.value = "";
+        cancelEdit();
+    }
+
+    sendBtn.addEventListener("click", sendCurrentMessage);
+    cancelEditBtn.addEventListener("click", cancelEdit);
+    contentInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            sendCurrentMessage();
+        }
+    });
+
+    const renderedMessages = new Map();
+
+    function setStatus(state, text) {
+        statusRow.className = "status-row " + state;
+        statusText.textContent = text;
+        statusText.classList.toggle("error-text", state === "error");
+    }
+
+    function buildWebSocketUrl(channelId) {
+        return `${BACKEND_WS}/channels/${channelId}/ws`;
+    }
+
+    function formatTimestamp(isoString) {
+        if (!isoString) return "";
+        try {
+            return new Date(isoString).toLocaleString();
+        } catch {
+            return isoString;
+        }
+    }
+
+    function isNearBottom() {
+        return chatBox.scrollHeight - chatBox.scrollTop - chatBox.clientHeight < 80;
+    }
+
+    function scrollToBottom() {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function renderMessage(message) {
+        emptyState.style.display = "none";
+
+        const existing = renderedMessages.get(message.id);
+        const isEdit = Boolean(existing);
+        const shouldStickToBottom = !isEdit && isNearBottom();
+
+        const el = existing ?? document.createElement("div");
+        el.className = "msg";
+
+        el.innerHTML = `
+      <div class="msg-meta">
+        <span class="author">author #${message.authorId}</span>
+        <span class="id">id ${message.id}</span>
+      </div>
+      <div class="msg-content"></div>
+      <div class="msg-footer">
+        ${formatTimestamp(message.createdAt)}
+        ${message.editedAt ? `<span class="edited-badge">· edited ${formatTimestamp(message.editedAt)}</span>` : ""}
+        <button class="msg-edit-btn">Edit</button>
+      </div>
+    `;
+        el.querySelector(".msg-content").textContent = message.content;
+        el.querySelector(".msg-edit-btn").addEventListener("click", () => startEdit(message));
+
+        if (!existing) {
+            renderedMessages.set(message.id, el);
+            messagesEl.appendChild(el);
+            if (shouldStickToBottom) {
+                scrollToBottom();
+            }
+        } else if (isEdit) {
+            el.classList.add("just-updated");
+            setTimeout(() => el.classList.remove("just-updated"), 900);
+        }
+    }
+
+    function resetMessages() {
+        renderedMessages.clear();
+        messagesEl.innerHTML = "";
+        emptyState.style.display = "block";
+        chatBox.scrollTop = 0;
+    }
+
+    function connect() {
+        const channelId = channelIdInput.value.trim();
+        if (!channelId) {
+            channelIdInput.focus();
+            return;
+        }
+
+        if (socket) {
+            socket.close();
+        }
+        resetMessages();
+        cancelEdit();
+        sendBtn.disabled = true;
+
+        const url = buildWebSocketUrl(channelId);
+        setStatus("connecting", `Connecting to ${url} …`);
+        connectBtn.disabled = true;
+
+        socket = new WebSocket(url);
+
+        socket.addEventListener("open", () => {
+            setStatus("open", `Connected to channel ${channelId}`);
+            connectBtn.disabled = false;
+            connectBtn.textContent = "Reconnect";
+            sendBtn.disabled = false;
+        });
+
+        socket.addEventListener("message", (event) => {
+            let payload;
+            try {
+                payload = JSON.parse(event.data);
+            } catch {
+                return;
+            }
+
+            if (payload && typeof payload.error === "string") {
+                composeError.textContent = payload.error;
+                return;
+            }
+
+            if (payload && payload.id !== undefined) {
+                renderMessage(payload);
+            }
+        });
+
+        socket.addEventListener("close", (event) => {
+            connectBtn.disabled = false;
+            sendBtn.disabled = true;
+            if (event.code === 1008) {
+                setStatus("error", `Channel ${channelId} does not exist`);
+            } else {
+                setStatus("closed", "Connection closed");
+            }
+        });
+
+        socket.addEventListener("error", () => {
+            setStatus("error", "Connection error");
+            connectBtn.disabled = false;
+            sendBtn.disabled = true;
+        });
+    }
+
+    connectBtn.addEventListener("click", connect);
+    channelIdInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") connect();
+    });
+</script>
+
+</body>
+</html>

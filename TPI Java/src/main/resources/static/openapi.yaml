@@ -1,0 +1,182 @@
+openapi: 3.0.0
+info:
+  title: Discordia Chat Service API
+  version: 1.0.0
+
+paths:
+  /channels:
+    post:
+      summary: Create a new channel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateChannelRequest'
+      responses:
+        '201':
+          description: Channel created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Channel'
+        '400':
+          description: Bad request error (invalid or duplicate name)
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      summary: Retrieve all channels
+      description: Returns all channels ordered by createdAt ascending
+      responses:
+        '200':
+          description: A list of channels
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Channel'
+
+  /channels/{channelId}/messages:
+    get:
+      summary: Retrieve the message history of a channel
+      description: Returns the channel's messages ordered by createdAt ascending, then id ascending.
+      parameters:
+        - in: path
+          name: channelId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: A list of messages
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Message'
+        '404':
+          description: Channel not found
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /channels/{channelId}/ws:
+    get:
+      summary: WebSocket upgrade endpoint for a channel
+      description: >
+        Not a regular REST endpoint. This fixed path performs an HTTP Upgrade to a WebSocket
+        connection scoped to the given channel. Clients
+        send SendOrEditMessageEvent payloads to create or edit messages, and receive every
+        Message broadcast to this channel, both newly created and edited ones.
+      parameters:
+        - in: path
+          name: channelId
+          required: true
+          schema:
+            type: integer
+      responses:
+        '101':
+          description: Switching Protocols. The connection was upgraded to WebSocket successfully.
+
+components:
+  schemas:
+    Channel:
+      type: object
+      required: [id, name, createdAt]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        createdAt:
+          type: string
+          format: date-time
+
+    Message:
+      type: object
+      required: [id, channelId, authorId, content, createdAt, editedAt]
+      properties:
+        id:
+          type: integer
+        channelId:
+          type: integer
+        authorId:
+          type: integer
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        createdAt:
+          type: string
+          format: date-time
+        editedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    CreateChannelRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+
+    SendOrEditMessageEvent:
+      type: object
+      description: >
+        Payload sent by a client over the WebSocket to create or edit a message.
+        If id is omitted, a new message is created. If id is present, it must reference
+        an existing message whose authorId matches, and its content is replaced (editedAt is set).
+      required:
+        - authorId
+        - content
+      properties:
+        id:
+          type: integer
+          description: Present only when editing an existing message.
+        authorId:
+          type: integer
+          description: For edits, must match the message's original author.
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+
+    ErrorResponse:
+      type: object
+      required: [type, title, status, detail, instance]
+      properties:
+        type:
+          type: string
+          enum: [about:blank]
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string

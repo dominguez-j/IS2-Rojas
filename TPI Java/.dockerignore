@@ -1,0 +1,11 @@
+.git
+.gitignore
+.env
+target/
+build/
+.gradle/
+*.class
+*.jar
+.idea/
+*.iml
+.vscode/
