@@ -44,27 +44,26 @@ func main() {
 	router := gin.Default()
 	router.Use(CORSMiddleware())
 
-	router.StaticFile("/openapi.yaml", "./docs/openapi.yaml")
-	router.GET("/swagger-ui/*any", ginSwagger.WrapHandler(swaggerFiles.Handler, ginSwagger.URL("/openapi.yaml")))
+	router.Static("/docs", "./docs")
+	router.GET("/swagger-ui/*any", ginSwagger.WrapHandler(swaggerFiles.Handler, ginSwagger.URL("/docs/openapi.yaml")))
+	channelRepo := channel.NewRepository(db)         
+	channelSvc := channel.NewService(channelRepo)    
+	channelHandler := channel.NewHandler(channelSvc) 
 
-	channelRepo := channel.NewRepository(db)
-	channelSvc := channel.NewService(channelRepo)
-	channelHandler := channel.NewHandler(channelSvc)
+	messageRepo := message.NewRepository(db)         
+	messageSvc := message.NewService(messageRepo)    
+	messageHandler := message.NewHandler(messageSvc) 
 
-	messageRepo := message.NewRepository(db)
-	messageSvc := message.NewService(messageRepo)
-	messageHandler := message.NewHandler(messageSvc)
+	wsHandler := websocket.NewHandler(channelRepo, messageSvc) 
 
-	wsHandler := websocket.NewHandler(channelRepo, messageSvc)
+	api := router.Group("/")           
+	channelHandler.RegisterRoutes(api) 
+	messageHandler.RegisterRoutes(api) 
+	wsHandler.RegisterRoutes(api)      
 
-	api := router.Group("/")
-	channelHandler.RegisterRoutes(api)
-	messageHandler.RegisterRoutes(api)
-	wsHandler.RegisterRoutes(api)
-
-	port := os.Getenv("PORT")
+	port := os.Getenv("PORT") 
 	if port == "" {
-		port = "8080"
+		port = "8080" 
 	}
-	_ = router.Run(":" + port)
+	_ = router.Run(":" + port) 
 }
