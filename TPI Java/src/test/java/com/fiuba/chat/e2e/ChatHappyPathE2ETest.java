@@ -8,6 +8,7 @@ import com.fiuba.chat.message.dto.MessageResponse;
 import com.fiuba.chat.websocket.TestWebSocketClientHandler;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpMethod;
@@ -64,8 +65,6 @@ class ChatHappyPathE2ETest extends AbstractE2ETest {
         TestWebSocketClientHandler listener1 = connectTo(channelId);
         TestWebSocketClientHandler listener2 = connectTo(channelId);
 
-        Thread.sleep(100);
-
         sender.session.sendMessage(
                 new TextMessage("{\"authorId\": 1, \"content\": \"para todos\"}"));
 
@@ -100,9 +99,51 @@ class ChatHappyPathE2ETest extends AbstractE2ETest {
                         null,
                         new ParameterizedTypeReference<>() {});
 
+        Assertions.assertNotNull(historyRes.getBody());
         List<MessageResponse> history = historyRes.getBody().getData();
         assertThat(history).hasSize(2);
-        assertThat(history.get(0).content()).isEqualTo("primero");
-        assertThat(history.get(1).content()).isEqualTo("segundo");
+        assertThat(history.get(0).getContent()).isEqualTo("primero");
+        assertThat(history.get(1).getContent()).isEqualTo("segundo");
+    }
+
+    @Test
+    void editMessage_PreservesOriginalCreatedAtInRestAndWebSocket() throws Exception {
+        Long channelId = createChannel("e2e-timestamp-invariance");
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(
+                new TextMessage("{\"authorId\": 7, \"content\": \"version original\"}"));
+        String createdWs = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(createdWs).isNotNull();
+
+        JsonNode createdJson = parse(createdWs);
+        long msgId = createdJson.get("id").asLong();
+        String originalCreatedAtWs = createdJson.get("createdAt").asText();
+
+        client.session.sendMessage(
+                new TextMessage(
+                        "{\"id\": "
+                                + msgId
+                                + ", \"authorId\": 7, \"content\": \"version editada\"}"));
+        String editedWs = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(editedWs).isNotNull();
+
+        JsonNode editedJson = parse(editedWs);
+        String editedCreatedAtWs = editedJson.get("createdAt").asText();
+        assertThat(editedCreatedAtWs).isEqualTo(originalCreatedAtWs);
+        assertThat(editedJson.get("editedAt").isNull()).isFalse();
+
+        ResponseEntity<ApiResponse<List<MessageResponse>>> historyRes =
+                restTemplate.exchange(
+                        "/channels/" + channelId + "/messages",
+                        HttpMethod.GET,
+                        null,
+                        new ParameterizedTypeReference<>() {});
+
+        assertThat(historyRes.getBody()).isNotNull();
+        MessageResponse restMsg = historyRes.getBody().getData().getFirst();
+        assertThat(restMsg.getId()).isEqualTo(msgId);
+        assertThat(restMsg.getCreatedAt().toString()).isEqualTo(originalCreatedAtWs);
+        assertThat(restMsg.getContent()).isEqualTo("version editada");
     }
 }

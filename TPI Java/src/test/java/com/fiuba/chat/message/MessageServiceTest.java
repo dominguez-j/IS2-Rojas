@@ -48,10 +48,10 @@ class MessageServiceTest {
         List<MessageResponse> messages = messageService.getMessagesByChannelId(channelId);
 
         assertThat(messages).hasSize(2);
-        assertThat(messages.get(0).id()).isEqualTo(first.id());
-        assertThat(messages.get(0).content()).isEqualTo("primero");
-        assertThat(messages.get(1).id()).isEqualTo(second.id());
-        assertThat(messages.get(1).content()).isEqualTo("segundo");
+        assertThat(messages.get(0).getId()).isEqualTo(first.getId());
+        assertThat(messages.get(0).getContent()).isEqualTo("primero");
+        assertThat(messages.get(1).getId()).isEqualTo(second.getId());
+        assertThat(messages.get(1).getContent()).isEqualTo("segundo");
     }
 
     @Test
@@ -68,12 +68,12 @@ class MessageServiceTest {
 
         MessageResponse response = messageService.handleSendOrEditMessage(channelId, event);
 
-        assertThat(response.id()).isNotNull();
-        assertThat(response.channelId()).isEqualTo(channelId);
-        assertThat(response.authorId()).isEqualTo(5L);
-        assertThat(response.content()).isEqualTo("hola a todos!");
-        assertThat(response.createdAt()).isNotNull();
-        assertThat(response.editedAt()).isNull();
+        assertThat(response.getId()).isNotNull();
+        assertThat(response.getChannelId()).isEqualTo(channelId);
+        assertThat(response.getAuthorId()).isEqualTo(5L);
+        assertThat(response.getContent()).isEqualTo("hola a todos!");
+        assertThat(response.getCreatedAt()).isNotNull();
+        assertThat(response.getEditedAt()).isNull();
     }
 
     @Test
@@ -82,7 +82,7 @@ class MessageServiceTest {
 
         MessageResponse response = messageService.handleSendOrEditMessage(channelId, event);
 
-        assertThat(response.content()).isEqualTo("con espacios");
+        assertThat(response.getContent()).isEqualTo("con espacios");
     }
 
     @Test
@@ -94,16 +94,16 @@ class MessageServiceTest {
         MessageResponse edited =
                 messageService.handleSendOrEditMessage(
                         channelId,
-                        new SendOrEditMessageEvent(created.id(), 3L, "mensaje corregido"));
+                        new SendOrEditMessageEvent(created.getId(), 3L, "mensaje corregido"));
 
-        assertThat(edited.id()).isEqualTo(created.id());
-        assertThat(edited.content()).isEqualTo("mensaje corregido");
-        assertThat(edited.createdAt()).isEqualTo(created.createdAt());
-        assertThat(edited.editedAt()).isNotNull();
+        assertThat(edited.getId()).isEqualTo(created.getId());
+        assertThat(edited.getContent()).isEqualTo("mensaje corregido");
+        assertThat(edited.getCreatedAt()).isEqualTo(created.getCreatedAt());
+        assertThat(edited.getEditedAt()).isNotNull();
 
         List<MessageResponse> history = messageService.getMessagesByChannelId(channelId);
         assertThat(history).hasSize(1);
-        assertThat(history.getFirst().content()).isEqualTo("mensaje corregido");
+        assertThat(history.getFirst().getContent()).isEqualTo("mensaje corregido");
     }
 
     @Test
@@ -113,15 +113,15 @@ class MessageServiceTest {
                         channelId, new SendOrEditMessageEvent(null, 3L, "mensaje original"));
 
         SendOrEditMessageEvent editByOtherAuthor =
-                new SendOrEditMessageEvent(created.id(), 999L, "intento de edición ajena");
+                new SendOrEditMessageEvent(created.getId(), 999L, "intento de edición ajena");
 
         assertThatThrownBy(
                         () -> messageService.handleSendOrEditMessage(channelId, editByOtherAuthor))
                 .isInstanceOf(MessageEventException.class);
 
         List<MessageResponse> history = messageService.getMessagesByChannelId(channelId);
-        assertThat(history.getFirst().content()).isEqualTo("mensaje original");
-        assertThat(history.getFirst().editedAt()).isNull();
+        assertThat(history.getFirst().getContent()).isEqualTo("mensaje original");
+        assertThat(history.getFirst().getEditedAt()).isNull();
     }
 
     @Test
@@ -142,10 +142,43 @@ class MessageServiceTest {
                         otherChannel.getId(), new SendOrEditMessageEvent(null, 1L, "ajeno"));
 
         SendOrEditMessageEvent crossChannelEdit =
-                new SendOrEditMessageEvent(messageInOtherChannel.id(), 1L, "no debería aplicar");
+                new SendOrEditMessageEvent(messageInOtherChannel.getId(), 1L, "no debería aplicar");
 
         assertThatThrownBy(
                         () -> messageService.handleSendOrEditMessage(channelId, crossChannelEdit))
                 .isInstanceOf(MessageEventException.class);
+    }
+
+    @Test
+    void handleSendOrEditMessage_PreservesTimestampPrecisionAfterPersistence() {
+        SendOrEditMessageEvent event =
+                new SendOrEditMessageEvent(null, 1L, "test precisión timestamp");
+
+        MessageResponse createdResponse = messageService.handleSendOrEditMessage(channelId, event);
+
+        List<MessageResponse> history = messageService.getMessagesByChannelId(channelId);
+
+        assertThat(history).hasSize(1);
+        MessageResponse persistedResponse = history.getFirst();
+
+        assertThat(persistedResponse.getCreatedAt()).isEqualTo(createdResponse.getCreatedAt());
+        assertThat(persistedResponse.getId()).isEqualTo(createdResponse.getId());
+    }
+
+    @Test
+    void dtos_CoverConstructorsAndAccessors() {
+        SendOrEditMessageEvent event2Args = new SendOrEditMessageEvent(1L, "hola");
+        assertThat(event2Args.getAuthorId()).isEqualTo(1L);
+        assertThat(event2Args.getContent()).isEqualTo("hola");
+
+        SendOrEditMessageEvent eventNoArgs = new SendOrEditMessageEvent();
+        eventNoArgs.setId(10L);
+        eventNoArgs.setAuthorId(2L);
+        eventNoArgs.setContent("test");
+        assertThat(eventNoArgs.getId()).isEqualTo(10L);
+
+        MessageResponse resNoArgs = new MessageResponse();
+        resNoArgs.setContent("texto");
+        assertThat(resNoArgs.getContent()).isEqualTo("texto");
     }
 }

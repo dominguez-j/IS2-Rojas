@@ -3,9 +3,11 @@ package com.fiuba.chat.message;
 import com.fiuba.chat.channel.Channel;
 import com.fiuba.chat.channel.ChannelRepository;
 import com.fiuba.chat.channel.exception.ChannelNotFoundException;
-import com.fiuba.chat.message.dto.*;
+import com.fiuba.chat.message.dto.MessageResponse;
+import com.fiuba.chat.message.dto.SendOrEditMessageEvent;
 import com.fiuba.chat.message.exception.MessageEventException;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,7 +33,7 @@ public class MessageService {
 
     @Transactional
     public MessageResponse handleSendOrEditMessage(Long channelId, SendOrEditMessageEvent event) {
-        if (event.id() == null) {
+        if (event.getId() == null) {
             return createMessage(channelId, event);
         }
         return editMessage(channelId, event);
@@ -46,8 +48,8 @@ public class MessageService {
         Message message =
                 Message.builder()
                         .channel(channel)
-                        .authorId(event.authorId())
-                        .content(event.content().trim())
+                        .authorId(event.getAuthorId())
+                        .content(event.getContent().trim())
                         .build();
 
         return MessageResponse.fromEntity(messageRepository.save(message));
@@ -56,21 +58,21 @@ public class MessageService {
     private MessageResponse editMessage(Long channelId, SendOrEditMessageEvent event) {
         Message message =
                 messageRepository
-                        .findById(event.id())
+                        .findById(event.getId())
                         .filter(m -> m.getChannel().getId().equals(channelId))
                         .orElseThrow(
                                 () ->
                                         new MessageEventException(
                                                 "Message with id "
-                                                        + event.id()
+                                                        + event.getId()
                                                         + " not found in this channel"));
 
-        if (!message.getAuthorId().equals(event.authorId())) {
+        if (!message.getAuthorId().equals(event.getAuthorId())) {
             throw new MessageEventException("Only the original author can edit this message");
         }
 
-        message.setContent(event.content().trim());
-        message.setEditedAt(Instant.now());
+        message.setContent(event.getContent().trim());
+        message.setEditedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
 
         return MessageResponse.fromEntity(messageRepository.save(message));
     }

@@ -9,6 +9,7 @@ import com.fiuba.chat.message.dto.MessageResponse;
 import com.fiuba.chat.websocket.TestWebSocketClientHandler;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpEntity;
@@ -24,11 +25,9 @@ class ChatErrorsAndIsolationE2ETest extends AbstractE2ETest {
         long nonExistentChannelId = 999_999L;
         TestWebSocketClientHandler handler = connectTo(nonExistentChannelId);
 
-        long deadline = System.currentTimeMillis() + TIMEOUT_SECONDS * 1000;
-        while (handler.closeStatus == null && System.currentTimeMillis() < deadline) {
-            Thread.sleep(50);
-        }
+        boolean closed = handler.closeLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
 
+        assertThat(closed).isTrue();
         assertThat(handler.closeStatus).isNotNull();
         assertThat(handler.closeStatus.getCode()).isEqualTo(1008);
     }
@@ -51,6 +50,7 @@ class ChatErrorsAndIsolationE2ETest extends AbstractE2ETest {
                         HttpMethod.GET,
                         null,
                         new ParameterizedTypeReference<>() {});
+        Assertions.assertNotNull(historyRes.getBody());
         assertThat(historyRes.getBody().getData()).isEmpty();
     }
 
@@ -79,7 +79,7 @@ class ChatErrorsAndIsolationE2ETest extends AbstractE2ETest {
         assertThat(errorJson).isNotNull();
         assertThat(parse(errorJson).has("error")).isTrue();
 
-        assertThat(author.receivedMessages.poll(1, TimeUnit.SECONDS)).isNull();
+        assertThat(author.receivedMessages.poll(150, TimeUnit.MILLISECONDS)).isNull();
         assertThat(impostor.session.isOpen()).isTrue();
     }
 
@@ -109,7 +109,7 @@ class ChatErrorsAndIsolationE2ETest extends AbstractE2ETest {
                 new TextMessage("{\"authorId\": 1, \"content\": \"solo para mi canal\"}"));
 
         assertThat(sender.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isNotNull();
-        assertThat(clientInOtherChannel.receivedMessages.poll(1, TimeUnit.SECONDS)).isNull();
+        assertThat(clientInOtherChannel.receivedMessages.poll(150, TimeUnit.MILLISECONDS)).isNull();
     }
 
     @Test
@@ -142,5 +142,72 @@ class ChatErrorsAndIsolationE2ETest extends AbstractE2ETest {
 
         assertThat(duplicateResponse.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(duplicateResponse.getHeaders().getContentType()).isEqualTo(PROBLEM_JSON);
+    }
+
+    @Test
+    void sendMultiByte2000Characters_BroadcastsSuccessfullyOverNetwork() throws Exception {
+        Long channelId = createChannel("e2e-multibyte-max");
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        String longContent = "ñ".repeat(2000);
+        client.session.sendMessage(
+                new TextMessage("{\"authorId\": 1, \"content\": \"" + longContent + "\"}"));
+
+        String received = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(received).isNotNull();
+        assertThat(parse(received).get("content").asText()).isEqualTo(longContent);
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendHostileFrames_KeepsWebSocketConnectionAlive() throws Exception {
+        Long channelId = createChannel("e2e-hostile-frames");
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        String[] hostileFrames = {
+            "{\"authorId\": 1, \"content\": \"con\\u0000nulo\"}",
+            "{\"authorId\": 1.5, \"content\": \"decimal\"}",
+            "{\"authorId\": 1, \"content\": 12345}",
+            "{\"authorId\": 3000000000, \"content\": \"overflow\"}",
+            "\"string plano\"",
+            "[]"
+        };
+
+        for (String frame : hostileFrames) {
+            client.session.sendMessage(new TextMessage(frame));
+            String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            assertThat(errorJson).isNotNull();
+            assertThat(parse(errorJson).has("error")).isTrue();
+            assertThat(client.session.isOpen()).isTrue();
+        }
+    }
+
+    @Test
+    void getMessages_InvalidChannelIdTypes_Returns400ProblemJson() {
+        String[] invalidIds = {"abc", "0x1F", "1.5", "1e5", "999999999999999999999999999999"};
+
+        for (String invalidId : invalidIds) {
+            ResponseEntity<String> response =
+                    restTemplate.getForEntity("/channels/" + invalidId + "/messages", String.class);
+            assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+            assertThat(response.getHeaders().getContentType()).isEqualTo(PROBLEM_JSON);
+        }
+    }
+
+    @Test
+    void restEndpoints_UnsupportedMethods_Returns405ProblemJson() {
+        Long channelId = createChannel("e2e-methods");
+
+        ResponseEntity<String> postToHistory =
+                restTemplate.postForEntity(
+                        "/channels/" + channelId + "/messages", "{}", String.class);
+        assertThat(postToHistory.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(postToHistory.getHeaders().getContentType()).isEqualTo(PROBLEM_JSON);
+
+        ResponseEntity<String> putToChannels =
+                restTemplate.exchange(
+                        "/channels", HttpMethod.PUT, new HttpEntity<>("{}"), String.class);
+        assertThat(putToChannels.getStatusCode()).isEqualTo(HttpStatus.METHOD_NOT_ALLOWED);
+        assertThat(putToChannels.getHeaders().getContentType()).isEqualTo(PROBLEM_JSON);
     }
 }

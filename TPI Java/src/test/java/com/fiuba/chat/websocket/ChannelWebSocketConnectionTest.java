@@ -20,11 +20,9 @@ class ChannelWebSocketConnectionTest extends AbstractWebSocketIntegrationTest {
         long nonExistentChannelId = 999_999L;
         TestWebSocketClientHandler handler = connectTo(nonExistentChannelId);
 
-        long deadline = System.currentTimeMillis() + TIMEOUT_SECONDS * 1000;
-        while (handler.closeStatus == null && System.currentTimeMillis() < deadline) {
-            Thread.sleep(50);
-        }
+        boolean closed = handler.closeLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
 
+        assertThat(closed).isTrue();
         assertThat(handler.closeStatus).isNotNull();
         assertThat(handler.closeStatus.getCode()).isEqualTo(1008);
     }

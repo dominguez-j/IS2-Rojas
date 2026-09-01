@@ -77,6 +77,11 @@ public abstract class AbstractE2ETest {
                                 "ws://localhost:" + port + "/channels/" + channelId + "/ws")
                         .get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
         openSessions.add(session);
+
+        handler.connectLatch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+
+        Thread.sleep(50);
+
         return handler;
     }
 

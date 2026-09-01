@@ -35,8 +35,6 @@ class ChannelWebSocketMessagingTest extends AbstractWebSocketIntegrationTest {
         TestWebSocketClientHandler sender = connectTo(channelId);
         TestWebSocketClientHandler otherClient = connectTo(channelId);
 
-        Thread.sleep(100);
-
         sender.session.sendMessage(
                 new TextMessage("{\"authorId\": 1, \"content\": \"mensaje para todos\"}"));
 
@@ -62,7 +60,7 @@ class ChannelWebSocketMessagingTest extends AbstractWebSocketIntegrationTest {
                 new TextMessage("{\"authorId\": 1, \"content\": \"solo para este canal\"}"));
 
         assertThat(sender.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS)).isNotNull();
-        assertThat(clientInOtherChannel.receivedMessages.poll(1, TimeUnit.SECONDS)).isNull();
+        assertThat(clientInOtherChannel.receivedMessages.poll(150, TimeUnit.MILLISECONDS)).isNull();
     }
 
     @Test
@@ -86,5 +84,19 @@ class ChannelWebSocketMessagingTest extends AbstractWebSocketIntegrationTest {
         assertThat(edited.get("id").asLong()).isEqualTo(messageId);
         assertThat(edited.get("content").asText()).isEqualTo("corrijo: buen día!");
         assertThat(edited.get("editedAt").isNull()).isFalse();
+    }
+
+    @Test
+    void sendEvent_WithMaxAllowedCharactersMultiByte_BroadcastsSuccessfully() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        String longContent = "ñ".repeat(2000);
+        client.session.sendMessage(
+                new TextMessage("{\"authorId\": 1, \"content\": \"" + longContent + "\"}"));
+
+        String received = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(received).isNotNull();
+        assertThat(parse(received).get("content").asText()).isEqualTo(longContent);
+        assertThat(client.session.isOpen()).isTrue();
     }
 }

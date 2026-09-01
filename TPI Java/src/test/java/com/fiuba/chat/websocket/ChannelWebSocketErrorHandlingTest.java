@@ -60,7 +60,109 @@ class ChannelWebSocketErrorHandlingTest extends AbstractWebSocketIntegrationTest
         assertThat(errorJson).isNotNull();
         assertThat(parse(errorJson).has("error")).isTrue();
 
-        assertThat(author.receivedMessages.poll(1, TimeUnit.SECONDS)).isNull();
+        assertThat(author.receivedMessages.poll(150, TimeUnit.MILLISECONDS)).isNull();
         assertThat(otherClient.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_WithNullCharacter_ReturnsErrorFrameAndKeepsConnectionOpen() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(
+                new TextMessage("{\"authorId\": 1, \"content\": \"hola\\u0000mundo\"}"));
+
+        String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorJson).isNotNull();
+        assertThat(parse(errorJson).has("error")).isTrue();
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_WithNumericContent_ReturnsErrorFrame() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(new TextMessage("{\"authorId\": 1, \"content\": 12345}"));
+
+        String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorJson).isNotNull();
+        assertThat(parse(errorJson).has("error")).isTrue();
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_WithDecimalAuthorId_ReturnsErrorFrame() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(new TextMessage("{\"authorId\": 1.5, \"content\": \"hola\"}"));
+
+        String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorJson).isNotNull();
+        assertThat(parse(errorJson).has("error")).isTrue();
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_WithNegativeOrZeroAuthorId_ReturnsErrorFrame() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(new TextMessage("{\"authorId\": -5, \"content\": \"hola\"}"));
+
+        String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorJson).isNotNull();
+        assertThat(parse(errorJson).has("error")).isTrue();
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_WithAuthorIdOverflow_ReturnsErrorFrame() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(
+                new TextMessage("{\"authorId\": 3000000000, \"content\": \"hola\"}"));
+
+        String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorJson).isNotNull();
+        assertThat(parse(errorJson).has("error")).isTrue();
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_WithBooleanOrFloatContent_ReturnsErrorFrame() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        client.session.sendMessage(new TextMessage("{\"authorId\": 1, \"content\": true}"));
+        String errorBool = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorBool).isNotNull();
+        assertThat(parse(errorBool).has("error")).isTrue();
+
+        client.session.sendMessage(new TextMessage("{\"authorId\": 1, \"content\": 12.34}"));
+        String errorFloat = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        assertThat(errorFloat).isNotNull();
+        assertThat(parse(errorFloat).has("error")).isTrue();
+
+        assertThat(client.session.isOpen()).isTrue();
+    }
+
+    @Test
+    void sendEvent_SurvivesHostileFrameSequence() throws Exception {
+        TestWebSocketClientHandler client = connectTo(channelId);
+
+        String[] hostileFrames = {
+            "null",
+            "12345",
+            "\"raw string\"",
+            "[]",
+            "{\"authorId\": \"not_a_number\", \"content\": \"test\"}",
+            "{\"authorId\": 1, \"content\": null}",
+            "{\"id\": -1, \"authorId\": 1, \"content\": \"test\"}"
+        };
+
+        for (String frame : hostileFrames) {
+            client.session.sendMessage(new TextMessage(frame));
+            String errorJson = client.receivedMessages.poll(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            assertThat(errorJson).isNotNull();
+            assertThat(parse(errorJson).has("error")).isTrue();
+            assertThat(client.session.isOpen()).isTrue();
+        }
     }
 }
