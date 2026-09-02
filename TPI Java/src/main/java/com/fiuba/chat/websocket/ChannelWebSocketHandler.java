@@ -146,10 +146,12 @@ public class ChannelWebSocketHandler extends TextWebSocketHandler {
         if (channelId == null) {
             return;
         }
-        Set<WebSocketSession> sessions = channelSessions.get(channelId);
-        if (sessions != null) {
-            sessions.remove(session);
-        }
+        channelSessions.computeIfPresent(
+                channelId,
+                (id, sessions) -> {
+                    sessions.remove(session);
+                    return sessions.isEmpty() ? null : sessions;
+                });
     }
 
     private void broadcast(Long channelId, MessageResponse response) throws IOException {
@@ -173,12 +175,21 @@ public class ChannelWebSocketHandler extends TextWebSocketHandler {
                 new TextMessage(objectMapper.writeValueAsString(new WsErrorFrame(errorMessage))));
     }
 
-    private void sendSafely(WebSocketSession session, TextMessage message) throws IOException {
+    private void sendSafely(WebSocketSession session, TextMessage message) {
         if (!session.isOpen()) {
             return;
         }
         synchronized (session) {
-            session.sendMessage(message);
+            try {
+                if (session.isOpen()) {
+                    session.sendMessage(message);
+                }
+            } catch (IOException e) {
+                log.warn(
+                        "Failed to send WebSocket message to session {}: {}",
+                        session.getId(),
+                        e.getMessage());
+            }
         }
     }
 

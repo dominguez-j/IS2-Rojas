@@ -15,12 +15,12 @@ public class ChannelService {
 
     @Transactional
     public ChannelResponse createChannel(CreateChannelRequest request) {
-        if (channelRepository.existsByNameIgnoreCase(request.getName())) {
-            throw new DuplicateChannelException(
-                    "Channel name already exists: " + request.getName());
+        String cleanName = request.getName().trim();
+        if (channelRepository.existsByNameIgnoreCase(cleanName)) {
+            throw new DuplicateChannelException("Channel name already exists: " + cleanName);
         }
 
-        Channel channel = Channel.builder().name(request.getName()).build();
+        Channel channel = Channel.builder().name(cleanName).build();
 
         Channel savedChannel = channelRepository.save(channel);
         return mapToResponse(savedChannel);
