@@ -1,0 +1,1530 @@
+{
+  "asyncapi": "3.0.0",
+  "id": "urn:discordia:users-service",
+  "info": {
+    "title": "Discordia users-service — API asíncrona",
+    "version": "2.1.0",
+    "description": "Contrato de mensajería implementado por users-service. send/receive se interpretan desde este servicio. Documenta destinos por defecto, configurables por entorno. El servicio de imágenes y los consumidores externos deben implementar su lado; este archivo no declara que estén desplegados. Entrega con posibles duplicados, no exactamente una vez."
+  },
+  "defaultContentType": "application/json",
+  "servers": {
+    "broker": {
+      "host": "{brokerHost}:{brokerPort}",
+      "pathname": "/",
+      "protocol": "amqp",
+      "protocolVersion": "0-9-1",
+      "description": "LavinMQ/RabbitMQ. Host y puerto ilustrativos; usar RABBITMQ_URL real y amqps/TLS cuando corresponda. Las credenciales nunca se guardan en este contrato.",
+      "variables": {
+        "brokerHost": {
+          "default": "broker.example.test"
+        },
+        "brokerPort": {
+          "default": "5672"
+        }
+      },
+      "security": [
+        {
+          "$ref": "#/components/securitySchemes/brokerCredentials"
+        }
+      ]
+    }
+  },
+  "channels": {
+    "thumbnailUpdated": {
+      "address": "users.profile.thumbnail-updated.v1",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "description": "Aviso descartable que User Service publica al quedar disponible la miniatura vigente.",
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "users.events",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "messages": {
+        "thumbnailUpdated": {
+          "$ref": "#/components/messages/ThumbnailUpdated"
+        }
+      }
+    },
+    "avatarValidation": {
+      "address": "users.avatar.validation.v1",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "messages": {
+        "avatarValidation": {
+          "$ref": "#/components/messages/avatarValidation"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "queue",
+          "queue": {
+            "name": "users.avatar.validation.v1",
+            "durable": true,
+            "exclusive": false,
+            "autoDelete": false,
+            "vhost": "/"
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-routing": {
+        "exchange": "avatar.events",
+        "exchangeType": "topic",
+        "routingKey": "avatar.validated.v1",
+        "deadLetterExchange": "avatar.dlx",
+        "deadLetterRoutingKey": "users.avatar.validation.v1.failed",
+        "deadLetterQueue": "users.avatar.validation.v1.dlq"
+      }
+    },
+    "avatarThumbnailCompleted": {
+      "address": "users.avatar.thumbnail.v1",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "messages": {
+        "avatarThumbnailCompleted": {
+          "$ref": "#/components/messages/avatarThumbnailCompleted"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "queue",
+          "queue": {
+            "name": "users.avatar.thumbnail.v1",
+            "durable": true,
+            "exclusive": false,
+            "autoDelete": false,
+            "vhost": "/"
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-routing": {
+        "exchange": "avatar.events",
+        "exchangeType": "topic",
+        "routingKey": "avatar.thumbnail.completed.v1",
+        "deadLetterExchange": "avatar.dlx",
+        "deadLetterRoutingKey": "users.avatar.thumbnail.v1.failed",
+        "deadLetterQueue": "users.avatar.thumbnail.v1.dlq"
+      }
+    },
+    "avatarDeletionCompleted": {
+      "address": "users.avatar.deletion.v2",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "messages": {
+        "avatarDeletionCompleted": {
+          "$ref": "#/components/messages/avatarDeletionCompleted"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "queue",
+          "queue": {
+            "name": "users.avatar.deletion.v2",
+            "durable": true,
+            "exclusive": false,
+            "autoDelete": false,
+            "vhost": "/"
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-routing": {
+        "exchange": "avatar.events",
+        "exchangeType": "topic",
+        "routingKey": "avatar.deleted.v2",
+        "deadLetterExchange": "avatar.dlx",
+        "deadLetterRoutingKey": "users.avatar.deletion.v2.failed",
+        "deadLetterQueue": "users.avatar.deletion.v2.dlq"
+      }
+    },
+    "avatarDeletionRequests": {
+      "address": "avatar.delete.v3",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "messages": {
+        "avatarDeletionRequest": {
+          "$ref": "#/components/messages/avatarDeletionRequest"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "avatar.commands",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false,
+            "vhost": "/"
+          },
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "passwordRecovery": {
+      "address": "email.send.v1",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "messages": {
+        "passwordRecoveryEmail": {
+          "$ref": "#/components/messages/passwordRecoveryEmail"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "notifications.commands",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false,
+            "vhost": "/"
+          },
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "sessionRevocations": {
+      "address": "auth.sessions.revoke.v2",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "messages": {
+        "passwordChanged": {
+          "$ref": "#/components/messages/passwordChanged"
+        },
+        "userSuspended": {
+          "$ref": "#/components/messages/userSuspended"
+        }
+      },
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "notifications.commands",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false,
+            "vhost": "/"
+          },
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "presenceStateChanged": {
+      "address": "users.presence.state-changed.v1",
+      "servers": [
+        {
+          "$ref": "#/servers/broker"
+        }
+      ],
+      "description": "Aviso descartable que User Service publica cuando cambia el estado elegido del perfil.",
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "users.events",
+            "type": "topic",
+            "durable": true,
+            "autoDelete": false
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "messages": {
+        "presenceStateChanged": {
+          "$ref": "#/components/messages/PresenceStateChanged"
+        }
+      }
+    }
+  },
+  "operations": {
+    "sendThumbnailUpdated": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/thumbnailUpdated"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/thumbnailUpdated/messages/thumbnailUpdated"
+        }
+      ],
+      "description": "Se publica después del commit, sin respuesta del consumidor y sin outbox."
+    },
+    "receiveAvatarValidation": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/avatarValidation"
+      },
+      "summary": "Aplicar resultado, inbox y limpieza en una transacción antes de ACK.",
+      "messages": [
+        {
+          "$ref": "#/channels/avatarValidation/messages/avatarValidation"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "ack": true,
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "receiveAvatarThumbnailCompleted": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/avatarThumbnailCompleted"
+      },
+      "summary": "Registrar la miniatura terminal, deduplicar por event_id y servirla solo si el original sigue vigente.",
+      "messages": [
+        {
+          "$ref": "#/channels/avatarThumbnailCompleted/messages/avatarThumbnailCompleted"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "ack": true,
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "receiveAvatarDeletionCompleted": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/avatarDeletionCompleted"
+      },
+      "summary": "Completar baja e inbox en una transacción antes de ACK.",
+      "messages": [
+        {
+          "$ref": "#/channels/avatarDeletionCompleted/messages/avatarDeletionCompleted"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "ack": true,
+          "bindingVersion": "0.3.0"
+        }
+      }
+    },
+    "sendAvatarDeletionRequest": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/avatarDeletionRequests"
+      },
+      "summary": "Publicar desde outbox; aceptar por broker no equivale a borrar.",
+      "messages": [
+        {
+          "$ref": "#/channels/avatarDeletionRequests/messages/avatarDeletionRequest"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-publisher-confirms": true,
+      "x-mandatory": true
+    },
+    "sendPasswordRecoveryEmail": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/passwordRecovery"
+      },
+      "summary": "Publicar solicitud de email desde outbox.",
+      "messages": [
+        {
+          "$ref": "#/channels/passwordRecovery/messages/passwordRecoveryEmail"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-publisher-confirms": true,
+      "x-mandatory": true
+    },
+    "sendPasswordChanged": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/sessionRevocations"
+      },
+      "summary": "Publicar revocación por cambio de contraseña desde outbox.",
+      "messages": [
+        {
+          "$ref": "#/channels/sessionRevocations/messages/passwordChanged"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-publisher-confirms": true,
+      "x-mandatory": true
+    },
+    "sendUserSuspended": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/sessionRevocations"
+      },
+      "summary": "Publicar revocación por suspensión desde outbox.",
+      "messages": [
+        {
+          "$ref": "#/channels/sessionRevocations/messages/userSuspended"
+        }
+      ],
+      "bindings": {
+        "amqp": {
+          "deliveryMode": 2,
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "x-publisher-confirms": true,
+      "x-mandatory": true
+    },
+    "sendPresenceStateChanged": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/presenceStateChanged"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/presenceStateChanged/messages/presenceStateChanged"
+        }
+      ],
+      "description": "Se publica después del commit, sin respuesta del consumidor y sin outbox."
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "brokerCredentials": {
+        "type": "userPassword",
+        "description": "Credenciales externas y permisos AMQP por servicio; clientes finales no publican resultados del servicio de imágenes."
+      }
+    },
+    "schemas": {
+      "Uuid": {
+        "type": "string",
+        "format": "uuid"
+      },
+      "UtcDateTime": {
+        "type": "string",
+        "format": "date-time",
+        "description": "Fecha y hora absoluta. Publicar en UTC (sufijo Z). No representa una duración."
+      },
+      "Bucket": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 222
+      },
+      "ObjectName": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1024
+      },
+      "Generation": {
+        "type": "integer",
+        "format": "int64",
+        "minimum": 1,
+        "maximum": 9223372036854776000,
+        "description": "Generación exacta de GCS. No eliminar una generación diferente."
+      },
+      "Username": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 22,
+        "description": "Username canónico e inmutable. No es el alias visible."
+      },
+      "GcsObject": {
+        "type": "object",
+        "required": [
+          "bucket",
+          "object",
+          "generation"
+        ],
+        "properties": {
+          "bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "object": {
+            "$ref": "#/components/schemas/ObjectName"
+          },
+          "generation": {
+            "$ref": "#/components/schemas/Generation"
+          }
+        }
+      },
+      "AvatarValidationCompleted": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "upload_id",
+          "outcome",
+          "source_bucket",
+          "source_object",
+          "source_generation",
+          "uploaded_at",
+          "validated_at"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "AvatarValidationCompleted.v1"
+            ]
+          },
+          "upload_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED"
+            ]
+          },
+          "source_bucket": {
+            "$ref": "#/components/schemas/Bucket"
+          },
+          "source_object": {
+            "$ref": "#/components/schemas/ObjectName"
+          },
+          "source_generation": {
+            "$ref": "#/components/schemas/Generation"
+          },
+          "uploaded_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          },
+          "validated_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          },
+          "validated_bucket": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bucket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validated_object": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObjectName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validated_generation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Generation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "image/png",
+                  "image/jpeg",
+                  "image/webp"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "outcome",
+              "validated_bucket",
+              "validated_object",
+              "validated_generation",
+              "content_type",
+              "size_bytes"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "APPROVED"
+                ]
+              },
+              "validated_bucket": {
+                "$ref": "#/components/schemas/Bucket"
+              },
+              "validated_object": {
+                "$ref": "#/components/schemas/ObjectName"
+              },
+              "validated_generation": {
+                "$ref": "#/components/schemas/Generation"
+              },
+              "content_type": {
+                "type": "string",
+                "enum": [
+                  "image/png",
+                  "image/jpeg",
+                  "image/webp"
+                ]
+              },
+              "size_bytes": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5000000
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "outcome",
+              "reason"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "REJECTED"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "validated_bucket": {
+                "type": "null"
+              },
+              "validated_object": {
+                "type": "null"
+              },
+              "validated_generation": {
+                "type": "null"
+              },
+              "content_type": {
+                "type": "null"
+              },
+              "size_bytes": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "AvatarThumbnailCompleted": {
+        "type": "object",
+        "description": "Resultado terminal de la generación de la miniatura de un upload. AVAILABLE no aprueba el original ni lo restaura.",
+        "required": [
+          "event_id",
+          "event_type",
+          "upload_id",
+          "completed_at",
+          "outcome"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/Uuid",
+            "description": "ID durable del resultado; se usa para deduplicar y conservarlo al reenviar."
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "AvatarThumbnailCompleted.v1"
+            ]
+          },
+          "upload_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "completed_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "FAILED"
+            ]
+          },
+          "thumbnail_bucket": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Bucket"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thumbnail_object": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObjectName"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "thumbnail_generation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Generation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "image/webp"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 300000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "required": [
+              "outcome",
+              "thumbnail_bucket",
+              "thumbnail_object",
+              "thumbnail_generation",
+              "content_type",
+              "size_bytes",
+              "width",
+              "height"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "AVAILABLE"
+                ]
+              },
+              "reason": {
+                "type": "null"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "outcome",
+              "reason"
+            ],
+            "properties": {
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "FAILED"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64
+              },
+              "thumbnail_bucket": {
+                "type": "null"
+              },
+              "thumbnail_object": {
+                "type": "null"
+              },
+              "thumbnail_generation": {
+                "type": "null"
+              },
+              "content_type": {
+                "type": "null"
+              },
+              "size_bytes": {
+                "type": "null"
+              },
+              "width": {
+                "type": "null"
+              },
+              "height": {
+                "type": "null"
+              }
+            }
+          }
+        ]
+      },
+      "AvatarObjectsDeletionRequested": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "deletion_id",
+          "request_no",
+          "upload_id",
+          "reason",
+          "not_before"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "AvatarObjectsDeletionRequested.v3"
+            ]
+          },
+          "deletion_id": {
+            "$ref": "#/components/schemas/Uuid",
+            "description": "ID estable de la obligación de eliminar una carga completa, independiente de ubicaciones y generaciones."
+          },
+          "upload_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "not_before": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          },
+          "request_no": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Crece en cada ciclo de negocio. Una reentrega técnica conserva este número y event_id."
+          }
+        },
+        "additionalProperties": false
+      },
+      "AvatarObjectsDeletionCompleted": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "event_type",
+          "deletion_id",
+          "upload_id",
+          "request_no",
+          "outcome",
+          "completed_at"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/Uuid",
+            "description": "ID propio del resultado del servicio de imágenes, estable al reenviarlo; no es el ID del comando."
+          },
+          "event_type": {
+            "type": "string",
+            "enum": [
+              "AvatarObjectsDeletionCompleted.v2"
+            ]
+          },
+          "deletion_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "upload_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "request_no": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "COMPLETED"
+            ]
+          },
+          "completed_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PasswordRecoveryEmailRequested": {
+        "type": "object",
+        "required": [
+          "message_id",
+          "correlation_id",
+          "recipient",
+          "template_id",
+          "template_version",
+          "recovery_url",
+          "expires_at"
+        ],
+        "properties": {
+          "message_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "correlation_id": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "recipient": {
+            "type": "string",
+            "format": "email"
+          },
+          "template_id": {
+            "type": "string",
+            "enum": [
+              "password-recovery"
+            ]
+          },
+          "template_version": {
+            "type": "integer",
+            "enum": [
+              1
+            ]
+          },
+          "recovery_url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Contiene un token sensible. No registrar ni usar valores reales en ejemplos."
+          },
+          "expires_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          }
+        }
+      },
+      "UserPasswordChanged": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "username",
+          "occurred_at"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "occurred_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          }
+        }
+      },
+      "UserSuspended": {
+        "type": "object",
+        "required": [
+          "event_id",
+          "username",
+          "occurred_at"
+        ],
+        "properties": {
+          "event_id": {
+            "$ref": "#/components/schemas/Uuid"
+          },
+          "username": {
+            "$ref": "#/components/schemas/Username"
+          },
+          "occurred_at": {
+            "$ref": "#/components/schemas/UtcDateTime"
+          }
+        }
+      }
+    },
+    "messages": {
+      "ThumbnailUpdated": {
+        "title": "Miniatura vigente disponible",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "eventId",
+            "source",
+            "type",
+            "version",
+            "payload"
+          ],
+          "properties": {
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "source": {
+              "const": "users"
+            },
+            "type": {
+              "const": "thumbnail-updated"
+            },
+            "version": {
+              "const": 1
+            },
+            "payload": {
+              "type": "object",
+              "required": [
+                "username"
+              ],
+              "properties": {
+                "username": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9._-]{3,22}$"
+                },
+                "uploadId": {
+                  "type": "string",
+                  "format": "uuid",
+                  "description": "Carga de avatar que origino el aviso. Siempre presente en publicaciones nuevas; opcional para consumidores compatibles con productores anteriores."
+                }
+              }
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "eventId": "ce030bdc-1699-4056-927f-2ea74d8e0cbb",
+              "source": "users",
+              "type": "thumbnail-updated",
+              "version": 1,
+              "payload": {
+                "username": "mateo",
+                "uploadId": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a"
+              }
+            }
+          }
+        ],
+        "description": "Aviso best-effort posterior al commit. Los productores actuales incluyen uploadId; consumidores v1 aceptan su ausencia durante el despliegue. Identifica la carga, no una URL ni una revision de bytes o recorte. El endpoint de TN devuelve el recurso vigente y su crop."
+      },
+      "avatarValidation": {
+        "name": "AvatarValidationCompleted.v1",
+        "title": "AvatarValidationCompleted.v1",
+        "summary": "Resultado del servicio de imágenes: aprobar o rechazar el intento de carga.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/AvatarValidationCompleted"
+        },
+        "correlationId": {
+          "location": "$message.payload#/upload_id"
+        },
+        "examples": [
+          {
+            "name": "AvatarValidationCompleted.v1Example1",
+            "payload": {
+              "event_id": "a0251a3d-e109-4f66-9ee5-43e2fa4ba648",
+              "event_type": "AvatarValidationCompleted.v1",
+              "upload_id": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "outcome": "APPROVED",
+              "source_bucket": "bucket-pendientes",
+              "source_object": "pending/9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "source_generation": 123456789,
+              "uploaded_at": "2026-10-03T12:01:00Z",
+              "validated_at": "2026-10-03T12:01:03Z",
+              "validated_bucket": "bucket-validados",
+              "validated_object": "avatars/9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "validated_generation": 987654321,
+              "content_type": "image/png",
+              "size_bytes": 125000,
+              "reason": null
+            }
+          },
+          {
+            "name": "AvatarValidationCompleted.v1Example2",
+            "payload": {
+              "event_id": "b0251a3d-e109-4f66-9ee5-43e2fa4ba648",
+              "event_type": "AvatarValidationCompleted.v1",
+              "upload_id": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "outcome": "REJECTED",
+              "source_bucket": "bucket-pendientes",
+              "source_object": "pending/9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "source_generation": 123456789,
+              "uploaded_at": "2026-10-03T12:01:00Z",
+              "validated_at": "2026-10-03T12:01:03Z",
+              "validated_bucket": null,
+              "validated_object": null,
+              "validated_generation": null,
+              "content_type": null,
+              "size_bytes": null,
+              "reason": "INVALID_IMAGE"
+            }
+          }
+        ]
+      },
+      "avatarThumbnailCompleted": {
+        "name": "AvatarThumbnailCompleted.v1",
+        "title": "AvatarThumbnailCompleted.v1",
+        "summary": "Resultado terminal de la miniatura: disponible o fallo definitivo, sin URL firmada.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/AvatarThumbnailCompleted"
+        },
+        "correlationId": {
+          "location": "$message.payload#/upload_id"
+        },
+        "examples": [
+          {
+            "name": "AvatarThumbnailCompleted.v1Example1",
+            "payload": {
+              "event_id": "a0251a3d-e109-4f66-9ee5-43e2fa4ba648",
+              "event_type": "AvatarThumbnailCompleted.v1",
+              "upload_id": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "completed_at": "2026-10-30T12:00:03.123456Z",
+              "outcome": "AVAILABLE",
+              "thumbnail_bucket": "bucket-validados",
+              "thumbnail_object": "thumbnails/9c7a6b5d-4936-4a28-9e39-0519a6d2b42a.webp",
+              "thumbnail_generation": 987654321,
+              "content_type": "image/webp",
+              "size_bytes": 3844,
+              "width": 192,
+              "height": 256,
+              "reason": null
+            }
+          },
+          {
+            "name": "AvatarThumbnailCompleted.v1Example2",
+            "payload": {
+              "event_id": "b0251a3d-e109-4f66-9ee5-43e2fa4ba648",
+              "event_type": "AvatarThumbnailCompleted.v1",
+              "upload_id": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "completed_at": "2026-10-30T12:00:03.123456Z",
+              "outcome": "FAILED",
+              "thumbnail_bucket": null,
+              "thumbnail_object": null,
+              "thumbnail_generation": null,
+              "content_type": null,
+              "size_bytes": null,
+              "width": null,
+              "height": null,
+              "reason": "INVALID_OUTPUT"
+            }
+          }
+        ]
+      },
+      "avatarDeletionRequest": {
+        "name": "AvatarObjectsDeletionRequested.v3",
+        "title": "AvatarObjectsDeletionRequested.v3",
+        "summary": "Solicitar eliminación de una familia mediante upload_id, sin referencias GCS.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/AvatarObjectsDeletionRequested"
+        },
+        "correlationId": {
+          "location": "$message.payload#/deletion_id"
+        },
+        "examples": [
+          {
+            "name": "AvatarObjectsDeletionRequested.v3Example1",
+            "payload": {
+              "event_id": "7e2145d1-b5de-4825-b812-37c3fe225210",
+              "event_type": "AvatarObjectsDeletionRequested.v3",
+              "deletion_id": "d845ef47-7315-3679-a990-e64c3397c80a",
+              "upload_id": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "reason": "SUPERSEDED",
+              "not_before": "2026-10-03T12:06:00Z",
+              "request_no": 1
+            },
+            "headers": {
+              "event_type": "AvatarObjectsDeletionRequested.v3"
+            }
+          }
+        ],
+        "headers": {
+          "type": "object",
+          "required": [
+            "event_type"
+          ],
+          "properties": {
+            "event_type": {
+              "type": "string",
+              "enum": [
+                "AvatarObjectsDeletionRequested.v3"
+              ]
+            }
+          }
+        },
+        "x-amqp-properties": {
+          "messageId": "Identificador UUID de la fila outbox; coincide con event_id o message_id del payload.",
+          "contentType": "application/json",
+          "deliveryMode": 2
+        }
+      },
+      "avatarDeletionCompleted": {
+        "name": "AvatarObjectsDeletionCompleted.v2",
+        "title": "AvatarObjectsDeletionCompleted.v2",
+        "summary": "Confirmar limpieza de la familia y barreras permanentes, sin referencias GCS.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/AvatarObjectsDeletionCompleted"
+        },
+        "correlationId": {
+          "location": "$message.payload#/deletion_id"
+        },
+        "examples": [
+          {
+            "name": "AvatarObjectsDeletionCompleted.v2Example1",
+            "payload": {
+              "event_id": "a8f08420-7780-455c-84c5-549d239325d7",
+              "event_type": "AvatarObjectsDeletionCompleted.v2",
+              "deletion_id": "d845ef47-7315-3679-a990-e64c3397c80a",
+              "upload_id": "9c7a6b5d-4936-4a28-9e39-0519a6d2b42a",
+              "request_no": 1,
+              "outcome": "COMPLETED",
+              "completed_at": "2026-10-03T12:06:03Z"
+            }
+          }
+        ]
+      },
+      "passwordRecoveryEmail": {
+        "name": "PasswordRecoveryEmailRequested.v1",
+        "title": "PasswordRecoveryEmailRequested.v1",
+        "summary": "Solicitar el email de recuperación a Notifications.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/PasswordRecoveryEmailRequested"
+        },
+        "correlationId": {
+          "location": "$message.payload#/correlation_id"
+        },
+        "examples": [
+          {
+            "name": "PasswordRecoveryEmailRequested.v1Example1",
+            "payload": {
+              "message_id": "6a3b8a49-7168-4e06-a2b6-7c33a7d5b5fa",
+              "correlation_id": "testuser",
+              "recipient": "usuario@example.test",
+              "template_id": "password-recovery",
+              "template_version": 1,
+              "recovery_url": "https://discordia.example.test/password-recovery?token=example-token-not-valid",
+              "expires_at": "2026-10-03T13:00:00Z"
+            },
+            "headers": {
+              "event_type": "PasswordRecoveryEmailRequested.v1"
+            }
+          }
+        ],
+        "headers": {
+          "type": "object",
+          "required": [
+            "event_type"
+          ],
+          "properties": {
+            "event_type": {
+              "type": "string",
+              "enum": [
+                "PasswordRecoveryEmailRequested.v1"
+              ]
+            }
+          }
+        },
+        "x-amqp-properties": {
+          "messageId": "Identificador UUID de la fila outbox; coincide con event_id o message_id del payload.",
+          "contentType": "application/json",
+          "deliveryMode": 2
+        }
+      },
+      "passwordChanged": {
+        "name": "UserPasswordChanged.v2",
+        "title": "UserPasswordChanged.v2",
+        "summary": "Solicitar revocación de sesiones tras cambiar la contraseña.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/UserPasswordChanged"
+        },
+        "correlationId": {
+          "location": "$message.payload#/username"
+        },
+        "examples": [
+          {
+            "name": "UserPasswordChanged.v2Example1",
+            "payload": {
+              "event_id": "4a8db6ae-1db2-4697-8c8c-66d9a1d0fbb3",
+              "username": "testuser",
+              "occurred_at": "2026-10-03T12:00:00Z"
+            },
+            "headers": {
+              "event_type": "UserPasswordChanged.v2"
+            }
+          }
+        ],
+        "headers": {
+          "type": "object",
+          "required": [
+            "event_type"
+          ],
+          "properties": {
+            "event_type": {
+              "type": "string",
+              "enum": [
+                "UserPasswordChanged.v2"
+              ]
+            }
+          }
+        },
+        "x-amqp-properties": {
+          "messageId": "Identificador UUID de la fila outbox; coincide con event_id o message_id del payload.",
+          "contentType": "application/json",
+          "deliveryMode": 2
+        }
+      },
+      "userSuspended": {
+        "name": "UserSuspended.v1",
+        "title": "UserSuspended.v1",
+        "summary": "Solicitar revocación de sesiones tras suspender la cuenta.",
+        "contentType": "application/json",
+        "payload": {
+          "$ref": "#/components/schemas/UserSuspended"
+        },
+        "correlationId": {
+          "location": "$message.payload#/username"
+        },
+        "examples": [
+          {
+            "name": "UserSuspended.v1Example1",
+            "payload": {
+              "event_id": "3ad6c266-fcb4-4dca-9e62-a96f485a9702",
+              "username": "testuser",
+              "occurred_at": "2026-10-03T12:00:00Z"
+            },
+            "headers": {
+              "event_type": "UserSuspended.v1"
+            }
+          }
+        ],
+        "headers": {
+          "type": "object",
+          "required": [
+            "event_type"
+          ],
+          "properties": {
+            "event_type": {
+              "type": "string",
+              "enum": [
+                "UserSuspended.v1"
+              ]
+            }
+          }
+        },
+        "x-amqp-properties": {
+          "messageId": "Identificador UUID de la fila outbox; coincide con event_id o message_id del payload.",
+          "contentType": "application/json",
+          "deliveryMode": 2
+        }
+      },
+      "PresenceStateChanged": {
+        "title": "Estado del perfil cambiado",
+        "contentType": "application/json",
+        "payload": {
+          "type": "object",
+          "required": [
+            "eventId",
+            "source",
+            "type",
+            "version",
+            "payload"
+          ],
+          "properties": {
+            "eventId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "source": {
+              "const": "users"
+            },
+            "type": {
+              "const": "state-changed"
+            },
+            "version": {
+              "const": 1
+            },
+            "payload": {
+              "type": "object",
+              "required": [
+                "username",
+                "state"
+              ],
+              "properties": {
+                "username": {
+                  "type": "string",
+                  "pattern": "^[a-z0-9._-]{3,22}$"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ONLINE",
+                    "IDLE",
+                    "DO_NOT_DISTURB",
+                    "HIDDEN"
+                  ],
+                  "description": "Estado elegido (manual o por inactividad). No indica si el usuario está conectado: eso lo resuelve Messaging."
+                }
+              }
+            }
+          }
+        },
+        "examples": [
+          {
+            "payload": {
+              "eventId": "5b0c1d7e-5f40-4a51-9d2c-1f8e2a7c3b10",
+              "source": "users",
+              "type": "state-changed",
+              "version": 1,
+              "payload": {
+                "username": "mateo",
+                "state": "DO_NOT_DISTURB"
+              }
+            }
+          }
+        ],
+        "description": "Aviso best-effort posterior al commit, solo cuando el estado cambia. Messaging lo combina con la conexión del usuario para calcular el estado visible."
+      }
+    }
+  },
+  "x-delivery-guarantees": {
+    "outgoing": "Cambios de negocio y outbox se guardan juntos. Publicación con confirms y detección de falta de destino. Caídas pueden provocar duplicados con mismo event_id y payload.",
+    "thumbnailUpdated": "Aviso best-effort posterior al commit, sin outbox ni respuesta del consumidor.",
+    "incoming": "Los listeners guardan cambios e inbox antes de ACK. Errores permanentes o agotados se derivan a DLQ tras hasta tres ejecuciones.",
+    "ordering": "Resultados de validación se comparan por orden de solicitud del usuario; nunca por fecha de llegada. Confirmaciones de baja no modifican el avatar vigente.",
+    "presenceStateChanged": "Aviso best-effort posterior al commit, sin outbox ni respuesta del consumidor."
+  },
+  "x-deletion-retries": {
+    "deletionIdentity": "Estable por acción, upload_id y conjunto exacto de objetos/generaciones; no cambia al reintentar.",
+    "transportRetry": "Mismo event_id, request_no y payload del comando.",
+    "businessRetry": "Nuevo event_id y request_no creciente, conservando deletion_id y alcance. La confirmación conserva request_number.",
+    "defaultInterval": "PT24H",
+    "defaultPollMs": 60000,
+    "deadline": "max(not_before, published_at) + intervalo; sin publicación no crear nuevo ciclo.",
+    "completion": "Mismo upload, todos los objetos/generaciones y ciclo conocido, incluso anterior. completed_at >= not_before y no futuro al recibir. Confirmación e inbox atómicos.",
+    "imageService": "Coalescer si activa; reactivar si agotada; si completada, reenviar confirmación desde outbox sin repetir GCS.",
+    "maximumCycles": null
+  },
+  "x-runtime-configuration": {
+    "broker": "RABBITMQ_URL",
+    "userEventsExchange": "USER_EVENTS_EXCHANGE",
+    "avatarEventsExchange": "AVATAR_EVENTS_EXCHANGE",
+    "avatarCommandsExchange": "AVATAR_COMMANDS_EXCHANGE",
+    "validationQueue": "AVATAR_VALIDATION_QUEUE",
+    "validationRoutingKey": "AVATAR_VALIDATION_ROUTING_KEY",
+    "thumbnailQueue": "AVATAR_THUMBNAIL_QUEUE",
+    "thumbnailRoutingKey": "AVATAR_THUMBNAIL_ROUTING_KEY",
+    "deletionQueue": "AVATAR_DELETION_QUEUE",
+    "deletionCompletionRoutingKey": "AVATAR_DELETION_ROUTING_KEY",
+    "deletionRequestRoutingKey": "AVATAR_CLEANUP_ROUTING_KEY",
+    "deadLetterExchange": "AVATAR_DEAD_LETTER_EXCHANGE",
+    "notificationsExchange": "NOTIFICATIONS_EXCHANGE",
+    "recoveryRoutingKey": "PASSWORD_RECOVERY_ROUTING_KEY",
+    "sessionRoutingKey": "SESSION_REVOCATION_ROUTING_KEY"
+  }
+}

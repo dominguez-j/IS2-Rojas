@@ -1,0 +1,5 @@
+services:
+  messaging:
+    environment:
+      CHAT_PUSH_EVENTS_ENABLED: "true"
+      USER_SERVICE_URI: http://server-service-stub:8080

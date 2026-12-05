@@ -1,0 +1,112 @@
+x-java: &java
+  PORT: "8080"
+  DB_USER: discordia
+  DB_PASSWORD: discordia
+  RABBITMQ_URL: amqp://guest:guest@lavinmq:5672/
+  REDIS_URL: redis://redis:6379
+  DISCORDIA_JWT_SECRET: ${QA_JWT_SECRET:?run make test-qa}
+  INTERNAL_SERVICE_SECRET: ${QA_INTERNAL_SECRET:?run make test-qa}
+
+x-http: &http
+  ports: ["127.0.0.1::8080"]
+  depends_on:
+    postgres: {condition: service_healthy}
+    lavinmq: {condition: service_healthy}
+    redis: {condition: service_healthy}
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: discordia
+      POSTGRES_PASSWORD: discordia
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U discordia"]
+      interval: 1s
+      timeout: 3s
+      retries: 40
+  lavinmq:
+    image: cloudamqp/lavinmq:2.10.3
+    command: ["--default-user-only-loopback=false"]
+    ports: ["127.0.0.1::5672", "127.0.0.1::15672"]
+    healthcheck:
+      test: ["CMD", "lavinmqctl", "list_queues"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  ns:
+    <<: *http
+    depends_on:
+      postgres: {condition: service_healthy}
+      lavinmq: {condition: service_healthy}
+    build: {context: ../..}
+    environment:
+      DATABASE_URL: postgresql://discordia:discordia@postgres:5432/qa_notifications
+      RABBITMQ_URL: amqp://guest:guest@lavinmq:5672/
+      PUSH_EXPO_ENABLED: "false"
+      PUSH_DM_SIMULATION_ENABLED: "true"
+      PUSH_CHANNEL_SIMULATION_ENABLED: "true"
+      PUSH_CALL_ENABLED: "true"
+      ENVIRONMENT: qa
+  vs:
+    <<: *http
+    depends_on:
+      lavinmq: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      ms: {condition: service_started}
+      us: {condition: service_started}
+    build: {context: "${QA_VS_CONTEXT:?select a source for VS}"}
+    environment:
+      <<: *java
+      SERVERS_SERVICE_URI: http://ss:8080
+      MESSAGING_SERVICE_URI: http://ms:8080
+      USERS_SERVICE_URI: http://us:8080
+      VOICE_EVENTS_ENABLED: "true"
+      VOICE_CALL_PUSH_ENABLED: "true"
+  ms:
+    <<: *http
+    build: {context: "${QA_MS_CONTEXT:?select a source for MS}"}
+    environment:
+      DATABASE_URL: postgresql://discordia:discordia@postgres:5432/qa_messaging
+      RABBITMQ_URL: amqp://guest:guest@lavinmq:5672/
+      REDIS_URL: redis://redis:6379
+      DISCORDIA_JWT_SECRET: ${QA_JWT_SECRET:?run make test-qa}
+      INTERNAL_SERVICE_SECRET: ${QA_INTERNAL_SECRET:?run make test-qa}
+      SERVER_SERVICE_URI: http://ss:8080
+      USER_SERVICE_URI: http://us:8080
+      CHAT_PUSH_EVENTS_ENABLED: "true"
+  ss:
+    <<: *http
+    build: {context: "${QA_SS_CONTEXT:?select a source for SS}"}
+    environment:
+      <<: *java
+      DB_URL: jdbc:postgresql://postgres:5432/qa_servers
+      CHANNEL_READERS_ENABLED: "true"
+      PUSH_PERMISSION_V2_ENABLED: ${QA_PUSH_PERMISSION_V2_ENABLED:-true}
+  us:
+    <<: *http
+    build: {context: "${QA_US_CONTEXT:?select a source for US}"}
+    environment:
+      <<: *java
+      DB_URL: jdbc:postgresql://postgres:5432/qa_users
+      INTERNAL_IDENTITY_SECRET: ${QA_INTERNAL_SECRET:?run make test-qa}
+      GCS_PENDING_BUCKET: qa-pending
+      GCS_VALIDATED_BUCKET: qa-validated
+      GCS_SIGNER_SERVICE_ACCOUNT: qa@example.test
+      TWO_FACTOR_ENCRYPTION_KEY: ${QA_TOTP_KEY:?run make test-qa}
+      PASSWORD_RECOVERY_FRONTEND_URL: http://localhost/reset-password
+      NOTIFICATIONS_EXCHANGE: notifications.commands
+      OUTBOX_POLL_INTERVAL_MS: "1000"
+      AVATAR_OUTBOX_ENABLED: "false"
+      AVATAR_LISTENER_ENABLED: "false"
+      AVATAR_EXPIRATION_ENABLED: "false"
+      AVATAR_DELETION_RETRY_ENABLED: "false"

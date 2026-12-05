@@ -1,0 +1,100 @@
+{
+  "replicas": 1,
+  "fase_s": 30,
+  "intervalo_s": 5,
+  "fases": [
+    {
+      "usuarios": 50,
+      "por_canal": 5,
+      "conexion": {
+        "max": 11,
+        "count": 50,
+        "med": 6,
+        "p(95)": 7.549999999999997,
+        "p(99)": 10.019999999999996
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "count": 286,
+        "med": 9,
+        "p(95)": 12,
+        "p(99)": 14.149999999999977,
+        "max": 16
+      },
+      "entrega": {
+        "med": 10,
+        "p(95)": 13,
+        "p(99)": 16,
+        "max": 17,
+        "count": 1121
+      },
+      "enviados": 286,
+      "confirmados": 286,
+      "rechazados": 0,
+      "entregas": 1121,
+      "cortadas": 0
+    },
+    {
+      "usuarios": 100,
+      "por_canal": 10,
+      "conexion": {
+        "count": 100,
+        "med": 6,
+        "p(95)": 10,
+        "p(99)": 12.04000000000002,
+        "max": 16
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "med": 7,
+        "p(95)": 12,
+        "p(99)": 16,
+        "max": 46,
+        "count": 574
+      },
+      "entrega": {
+        "med": 8,
+        "p(95)": 13,
+        "p(99)": 17,
+        "max": 47,
+        "count": 5058
+      },
+      "enviados": 574,
+      "confirmados": 574,
+      "rechazados": 0,
+      "entregas": 5058,
+      "cortadas": 0
+    },
+    {
+      "usuarios": 500,
+      "por_canal": 10,
+      "conexion": {
+        "count": 500,
+        "med": 2483,
+        "p(95)": 30478.05,
+        "p(99)": 30513.01,
+        "max": 30525
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "med": 2644.5,
+        "p(95)": 5243.6,
+        "p(99)": 5410.59,
+        "max": 6027,
+        "count": 2248
+      },
+      "entrega": {
+        "med": 2757,
+        "p(95)": 5278,
+        "p(99)": 5446,
+        "max": 6043,
+        "count": 19122
+      },
+      "enviados": 2248,
+      "confirmados": 2248,
+      "rechazados": 0,
+      "entregas": 19122,
+      "cortadas": 0
+    }
+  ]
+}

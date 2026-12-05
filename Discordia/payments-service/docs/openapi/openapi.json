@@ -1,0 +1,920 @@
+{
+  "components": {
+    "schemas": {
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "LedgerEntryPayload": {
+        "description": "Movimiento del saldo: positivo acredita y negativo debita.",
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "packageId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Packageid"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "purchaseId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Compra del movimiento",
+            "title": "Purchaseid"
+          },
+          "reason": {
+            "description": "Origen del movimiento: `purchase`, `refund` (se descontaron los puntos de un reembolso) o `refund_reverted` (se devolvieron porque el reembolso se rechazó)",
+            "title": "Reason",
+            "type": "string"
+          },
+          "refundableUntil": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Solo en la acreditación de una compra aprobada: hasta cuándo se puede pedir el reembolso. El cliente compara con la hora actual",
+            "title": "Refundableuntil"
+          }
+        },
+        "required": [
+          "id",
+          "points",
+          "reason",
+          "packageId",
+          "createdAt",
+          "purchaseId",
+          "refundableUntil"
+        ],
+        "title": "LedgerEntryPayload",
+        "type": "object"
+      },
+      "PointPackageList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PointPackagePayload"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PointPackageList",
+        "type": "object"
+      },
+      "PointPackagePayload": {
+        "description": "Paquete a la venta; el cliente compra por `id` y nunca envía el monto.",
+        "properties": {
+          "currency": {
+            "description": "Código ISO 4217, por ejemplo `ARS`",
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "priceCents": {
+            "description": "Precio en centavos de `currency`",
+            "title": "Pricecents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "points",
+          "priceCents",
+          "currency"
+        ],
+        "title": "PointPackagePayload",
+        "type": "object"
+      },
+      "PointsBalance": {
+        "properties": {
+          "balance": {
+            "description": "Puntos disponibles: suma de todos los movimientos",
+            "title": "Balance",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "balance"
+        ],
+        "title": "PointsBalance",
+        "type": "object"
+      },
+      "PointsHistory": {
+        "description": "Movimientos del usuario, los más recientes primero.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntryPayload"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PointsHistory",
+        "type": "object"
+      },
+      "ProblemDetail": {
+        "description": "Cuerpo de error RFC 9457 devuelto por los endpoints REST.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "title": "ProblemDetail",
+        "type": "object"
+      },
+      "PurchasePayload": {
+        "description": "Compra del usuario y su estado según los pagos notificados por el proveedor.",
+        "properties": {
+          "checkoutUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Checkout del proveedor al que se redirige al usuario",
+            "title": "Checkouturl"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "packageId": {
+            "title": "Packageid",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "priceCents": {
+            "title": "Pricecents",
+            "type": "integer"
+          },
+          "status": {
+            "description": "`pending`, `approved` (puntos acreditados), `rejected`, `refund_pending` (puntos descontados, falta que el proveedor confirme la devolución) o `refunded`",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "packageId",
+          "points",
+          "priceCents",
+          "currency",
+          "status",
+          "checkoutUrl",
+          "createdAt"
+        ],
+        "title": "PurchasePayload",
+        "type": "object"
+      },
+      "PurchaseRequest": {
+        "description": "Pedido de compra: solo el paquete; el precio sale del catálogo.",
+        "properties": {
+          "packageId": {
+            "maxLength": 32,
+            "minLength": 1,
+            "title": "Packageid",
+            "type": "string"
+          },
+          "returnTo": {
+            "default": "web",
+            "description": "Adónde vuelve el usuario al terminar el checkout: `web` (por defecto) o `app`, que pasa por una página que reabre la app mobile.",
+            "enum": [
+              "web",
+              "app"
+            ],
+            "title": "Returnto",
+            "type": "string"
+          }
+        },
+        "required": [
+          "packageId"
+        ],
+        "title": "PurchaseRequest",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API REST del servicio de pagos de Discordia: catálogo de paquetes de puntos, compras con un proveedor de pagos externo, saldo e historial.",
+    "title": "Discordia Payments Service API",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/points/balance": {
+      "get": {
+        "operationId": "get_balance_api_v1_points_balance_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsBalance"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Consultar el saldo de puntos",
+        "tags": [
+          "points"
+        ]
+      }
+    },
+    "/api/v1/points/history": {
+      "get": {
+        "description": "Devuelve los movimientos del usuario, los más recientes primero.",
+        "operationId": "list_history_api_v1_points_history_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointsHistory"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listar el historial de movimientos de puntos",
+        "tags": [
+          "points"
+        ]
+      }
+    },
+    "/api/v1/points/packages": {
+      "get": {
+        "operationId": "list_packages_api_v1_points_packages_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointPackageList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listar los paquetes de puntos a la venta",
+        "tags": [
+          "points"
+        ]
+      }
+    },
+    "/api/v1/points/purchases": {
+      "post": {
+        "description": "Crea la compra con el precio del catálogo y devuelve `checkoutUrl`, el checkout de Mercado Pago. Los puntos se acreditan cuando el proveedor confirma el pago, nunca por la vuelta del usuario a la app. Repetir el pedido con el mismo `Idempotency-Key` devuelve la misma compra (200) en lugar de crear otra (201).",
+        "operationId": "create_purchase_api_v1_points_purchases_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{8,64}$",
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePayload"
+                }
+              }
+            },
+            "description": "Compra ya creada con esa clave"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El cuerpo de la solicitud no es JSON válido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El recurso no existe"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "La operación no es válida para el estado actual del recurso"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El proveedor de pagos no está disponible"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Comprar un paquete de puntos",
+        "tags": [
+          "purchases"
+        ]
+      }
+    },
+    "/api/v1/points/purchases/{purchase_id}": {
+      "get": {
+        "description": "El cliente la consulta al volver del checkout: `approved` significa que los puntos ya se acreditaron y `rejected` que el pago fue rechazado.",
+        "operationId": "get_purchase_api_v1_points_purchases__purchase_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Purchase Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El recurso no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Consultar el estado de una compra",
+        "tags": [
+          "purchases"
+        ]
+      }
+    },
+    "/api/v1/points/purchases/{purchase_id}/refund": {
+      "post": {
+        "description": "Devuelve el total de una compra aprobada hace 7 días o menos, siempre que el usuario todavía tenga sus puntos. Los puntos se descuentan antes de pedir la devolución a Mercado Pago. La respuesta trae el estado resultante: `refunded`, `refund_pending` (el cliente consulta la compra hasta que se resuelva) o `approved` si Mercado Pago rechazó el reembolso y se devolvieron los puntos. Repetir el pedido no reembolsa dos veces.",
+        "operationId": "request_refund_api_v1_points_purchases__purchase_id__refund_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "purchase_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Purchase Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasePayload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El recurso no existe"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "La operación no es válida para el estado actual del recurso"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Pedir el reembolso de una compra",
+        "tags": [
+          "purchases"
+        ]
+      }
+    },
+    "/api/v1/points/webhooks/mercadopago": {
+      "post": {
+        "description": "Verifica la firma y consulta el pago a la API de Mercado Pago antes de aprobar o rechazar la compra; el cuerpo recibido no se usa como fuente del resultado. Notificaciones de otros tópicos se confirman sin procesar.",
+        "operationId": "receive_notification_api_v1_points_webhooks_mercadopago_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "data.id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 64,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Data.Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 32,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Type"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-signature",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Signature",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "x-request-id",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "X-Request-Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "La firma de la notificación no es válida"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El proveedor de pagos no está disponible"
+          }
+        },
+        "summary": "Recibir una notificación de pago de Mercado Pago",
+        "tags": [
+          "webhooks"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Prefijo público expuesto por el API Gateway",
+      "url": "/"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+
+=== Carga: 40 navegando + 30 chateando durante 3m ===
+
+Qué                                        mediana       p95       p99       max cantidad
+WS: mensaje enviado -> ack                  338 ms    1.33 s    1.50 s    1.56 s      990
+WS: mensaje enviado -> le llega a otro       54 ms    314 ms    969 ms    1.00 s      528
+GET /servers/{id}/channels                   12 ms    124 ms    306 ms    474 ms     1098
+GET /conversations                           10 ms    111 ms    412 ms    666 ms     1008
+WS: conexión -> ready                        28 ms    111 ms    133 ms    144 ms       90
+GET /channels/read-states?serverId=          14 ms    105 ms    305 ms    847 ms     1008
+GET /channels/{id}/messages                  13 ms     78 ms    373 ms    865 ms     1008
+GET /servers/                                 8 ms     53 ms    121 ms    224 ms     1098
+GET /servers/{id}/members                    16 ms     49 ms    131 ms    1.44 s     1008
+GET /servers/{id}/channels/grouped           12 ms     35 ms    101 ms    501 ms     1008
+GET /servers/{id}                             9 ms     23 ms     73 ms    330 ms     1008
+
+Pedidos HTTP con error: 11.39%  |  rechazados por rate limit (429): 939
+Mensajes de chat con error o sin ack: 0.10%
+Pedidos HTTP por segundo (promedio): 35.7

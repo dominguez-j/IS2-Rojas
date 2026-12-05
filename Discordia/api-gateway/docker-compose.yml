@@ -1,0 +1,43 @@
+# Development
+services:
+  gateway:
+    build: .
+    ports:
+      - "${EXTERNAL_PORT:-8080}:${PORT:-8080}"
+    environment:
+      PORT: ${PORT:-8080}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ENVIRONMENT: ${ENVIRONMENT:-local}
+      USERS_SERVICE_URI: ${USERS_SERVICE_URI:-http://users-service:80}
+      SERVERS_SERVICE_URI: ${SERVERS_SERVICE_URI:-http://servers-service:80}
+      VOICE_SERVICE_URI: ${VOICE_SERVICE_URI:-http://voice-service:80}
+      NOTIFICATIONS_SERVICE_URI: ${NOTIFICATIONS_SERVICE_URI:-http://notifications-service:8080}
+      NOTIFICATIONS_CLOUD_RUN_IAM_ENABLED: ${NOTIFICATIONS_CLOUD_RUN_IAM_ENABLED:-false}
+      REDIS_URL: ${REDIS_URL:?Definir REDIS_URL para el Redis administrado}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Definir RABBITMQ_URL para el broker}
+      SESSIONS_EXCHANGE: ${SESSIONS_EXCHANGE:-notifications.commands}
+      SESSION_REVOCATION_QUEUE: ${SESSION_REVOCATION_QUEUE:-gateway.auth.sessions.revoke.v2}
+      SESSION_REVOCATION_ROUTING_KEY: ${SESSION_REVOCATION_ROUTING_KEY:-auth.sessions.revoke.v2}
+      SESSION_REVOKED_EXCHANGE: ${SESSION_REVOKED_EXCHANGE:-auth.session.revoked.v1}
+      USERS_IDENTITY_URI: ${USERS_IDENTITY_URI:-http://users-service:80}
+      INTERNAL_IDENTITY_SECRET: ${INTERNAL_IDENTITY_SECRET:?Definir credencial interna compartida con users-service}
+      DISCORDIA_JWT_SECRET: ${DISCORDIA_JWT_SECRET:?Definir secret compartido temporal para validar access tokens}
+      JWT_ISSUER: ${JWT_ISSUER:-https://gateway.discordia.local}
+      JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-PT15M}
+      JWT_REFRESH_TTL: ${JWT_REFRESH_TTL:-P30D}
+      ACCOUNT_SWITCHER_ENABLED: ${ACCOUNT_SWITCHER_ENABLED:-false}
+      DEVICE_ACCOUNT_LIMIT: ${DEVICE_ACCOUNT_LIMIT:-5}
+      DEVICE_CONTEXT_TTL: ${DEVICE_CONTEXT_TTL:-P90D}
+      DEVICE_ACCOUNTS_IO_TIMEOUT: ${DEVICE_ACCOUNTS_IO_TIMEOUT:-PT2S}
+      DEVICE_ACCOUNTS_MAINTENANCE_CRON: ${DEVICE_ACCOUNTS_MAINTENANCE_CRON:-0 0 9,21 * * *}
+      DEVICE_ACCOUNTS_EXPIRED_RETENTION: ${DEVICE_ACCOUNTS_EXPIRED_RETENTION:-P1D}
+      DEVICE_ACCOUNTS_JDBC_URL: ${DEVICE_ACCOUNTS_JDBC_URL:-}
+      DEVICE_ACCOUNTS_R2DBC_URL: ${DEVICE_ACCOUNTS_R2DBC_URL:-}
+      DEVICE_ACCOUNTS_DB_USERNAME: ${DEVICE_ACCOUNTS_DB_USERNAME:-}
+      DEVICE_ACCOUNTS_DB_PASSWORD: ${DEVICE_ACCOUNTS_DB_PASSWORD:-}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081}
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:$${PORT}/livez"]
+      interval: 10s
+      timeout: 3s
+      retries: 10

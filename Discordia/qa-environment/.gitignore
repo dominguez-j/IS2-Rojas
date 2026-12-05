@@ -1,0 +1,6 @@
+# Worktrees de los servicios que arma `qa.sh fuentes`.
+src/
+# Series de tiempo de k6: pesan cientos de MB; las tablas (.txt) y los resúmenes (.json) sí se versionan.
+resultados/*.csv
+# Salida cruda de las corridas de `qa.sh escala`; las tablas por réplica están en los .txt.
+resultados/**/*.log

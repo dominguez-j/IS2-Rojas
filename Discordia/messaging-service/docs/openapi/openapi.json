@@ -1,0 +1,1592 @@
+{
+  "components": {
+    "schemas": {
+      "ChannelReadStatePayload": {
+        "description": "Posición de lectura del usuario en un canal que ve.",
+        "properties": {
+          "channelId": {
+            "format": "uuid",
+            "title": "Channelid",
+            "type": "string"
+          },
+          "hasMention": {
+            "default": false,
+            "description": "Tiene una mención vigente posterior a la posición de lectura",
+            "title": "Hasmention",
+            "type": "boolean"
+          },
+          "hasUnread": {
+            "title": "Hasunread",
+            "type": "boolean"
+          },
+          "lastReadSeq": {
+            "description": "Último mensaje leído; 0 si no hay",
+            "title": "Lastreadseq",
+            "type": "integer"
+          },
+          "lastSeq": {
+            "description": "Último mensaje de otro autor; 0 si no hay",
+            "title": "Lastseq",
+            "type": "integer"
+          },
+          "mentionCount": {
+            "default": 0,
+            "description": "Cantidad de mensajes con mención sin leer",
+            "title": "Mentioncount",
+            "type": "integer"
+          },
+          "serverId": {
+            "format": "uuid",
+            "title": "Serverid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channelId",
+          "serverId",
+          "lastSeq",
+          "lastReadSeq",
+          "hasUnread"
+        ],
+        "title": "ChannelReadStatePayload",
+        "type": "object"
+      },
+      "DmConversationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DmConversationPayload"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DmConversationList",
+        "type": "object"
+      },
+      "DmConversationPayload": {
+        "description": "Conversación del listado del usuario.",
+        "properties": {
+          "hasUnread": {
+            "title": "Hasunread",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lastMessage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DmMessagePayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "lastReadSeq": {
+            "title": "Lastreadseq",
+            "type": "integer"
+          },
+          "lastSeq": {
+            "title": "Lastseq",
+            "type": "integer"
+          },
+          "participantUsername": {
+            "title": "Participantusername",
+            "type": "string"
+          },
+          "unreadCount": {
+            "title": "Unreadcount",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "participantUsername",
+          "lastSeq",
+          "lastReadSeq",
+          "hasUnread",
+          "unreadCount"
+        ],
+        "title": "DmConversationPayload",
+        "type": "object"
+      },
+      "DmHistoryPage": {
+        "description": "Página de historial de una conversación directa.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DmMessagePayload"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextAfter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextafter"
+          },
+          "nextBefore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextbefore"
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore",
+          "nextAfter"
+        ],
+        "title": "DmHistoryPage",
+        "type": "object"
+      },
+      "DmMessagePayload": {
+        "description": "Mensaje de una conversación directa.",
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageAttachmentPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "conversationId": {
+            "format": "uuid",
+            "title": "Conversationid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "editedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editedat"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "conversationId",
+          "author",
+          "content",
+          "createdAt"
+        ],
+        "title": "DmMessagePayload",
+        "type": "object"
+      },
+      "HistoryPage": {
+        "description": "Página de historial con cursores exclusivos hacia atrás y hacia adelante.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessagePayload"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "nextAfter": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextafter"
+          },
+          "nextBefore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextbefore"
+          },
+          "nextChangeSeq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextchangeseq"
+          }
+        },
+        "required": [
+          "items",
+          "nextBefore",
+          "nextAfter"
+        ],
+        "title": "HistoryPage",
+        "type": "object"
+      },
+      "InvestigationActivityItem": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "channelId": {
+            "format": "uuid",
+            "title": "Channelid",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channelId",
+          "author",
+          "createdAt"
+        ],
+        "title": "InvestigationActivityItem",
+        "type": "object"
+      },
+      "InvestigationActivityResponse": {
+        "properties": {
+          "lastMessageAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lastmessageat"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/InvestigationActivityItem"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "totalMessages": {
+            "title": "Totalmessages",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "totalMessages",
+          "lastMessageAt",
+          "recent"
+        ],
+        "title": "InvestigationActivityResponse",
+        "type": "object"
+      },
+      "MentionTokenPayload": {
+        "description": "Mención reconocida dentro de un mensaje.",
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "target"
+        ],
+        "title": "MentionTokenPayload",
+        "type": "object"
+      },
+      "MessageAttachmentPayload": {
+        "properties": {
+          "status": {
+            "enum": [
+              "pending",
+              "confirmed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "uploadId": {
+            "format": "uuid",
+            "title": "Uploadid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "uploadId",
+          "status"
+        ],
+        "title": "MessageAttachmentPayload",
+        "type": "object"
+      },
+      "MessagePayload": {
+        "description": "Mensaje tal como lo expone el historial REST.",
+        "properties": {
+          "attachment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageAttachmentPayload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "changeSeq": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Changeseq"
+          },
+          "channelId": {
+            "format": "uuid",
+            "title": "Channelid",
+            "type": "string"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "title": "Createdat",
+            "type": "string"
+          },
+          "editedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Editedat"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mentions": {
+            "items": {
+              "$ref": "#/components/schemas/MentionTokenPayload"
+            },
+            "title": "Mentions",
+            "type": "array"
+          },
+          "reactions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Reactions",
+            "type": "array"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "seq",
+          "channelId",
+          "author",
+          "content",
+          "createdAt"
+        ],
+        "title": "MessagePayload",
+        "type": "object"
+      },
+      "MessageSearchPage": {
+        "description": "Resultados de búsqueda, del más reciente al más viejo.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessagePayload"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "MessageSearchPage",
+        "type": "object"
+      },
+      "ProblemDetail": {
+        "description": "Cuerpo de error RFC 9457 devuelto por los endpoints REST.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "instance": {
+            "title": "Instance",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "instance"
+        ],
+        "title": "ProblemDetail",
+        "type": "object"
+      },
+      "ReadStateList": {
+        "description": "Posiciones de lectura de todos los canales de texto que el usuario ve.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelReadStatePayload"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ReadStateList",
+        "type": "object"
+      },
+      "ReadStateUpdate": {
+        "description": "Marca el canal como leído hasta `lastReadSeq` (se acota al último mensaje del canal).",
+        "properties": {
+          "lastReadSeq": {
+            "minimum": 0.0,
+            "title": "Lastreadseq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lastReadSeq"
+        ],
+        "title": "ReadStateUpdate",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "bearerAuth": {
+        "bearerFormat": "JWT",
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "description": "API REST del servicio de mensajería de Discordia. El historial se pagina por `seq`; la entrega en tiempo real viaja por el WebSocket `/api/v1/ws` y los eventos entre instancias por RabbitMQ.",
+    "title": "Discordia Messaging Service API",
+    "version": "v1"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/admin/messages/activity": {
+      "get": {
+        "description": "Resume mensajes vigentes de canales por autor o por canales. No expone contenido ni mensajes directos y requiere rol STAFF.",
+        "operationId": "activity_api_v1_admin_messages_activity_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "username",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Username"
+            }
+          },
+          {
+            "in": "query",
+            "name": "channelId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "format": "uuid",
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channelid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvestigationActivityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El usuario no tiene permiso para ver el canal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El canal no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Consultar actividad reciente para un expediente",
+        "tags": [
+          "administration"
+        ]
+      }
+    },
+    "/api/v1/channels/read-states": {
+      "get": {
+        "description": "Devuelve, para cada canal de texto que el usuario ve en todos sus servidores, el último mensaje de otro autor, el último leído y si tiene contenido sin leer.",
+        "operationId": "list_read_states_api_v1_channels_read_states_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadStateList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listar las posiciones de lectura del usuario",
+        "tags": [
+          "read-states"
+        ]
+      },
+      "put": {
+        "description": "Avanza la posición de lectura hasta el último mensaje en cada canal de texto que el usuario ve en el servidor `serverId`. Un servidor ajeno o sin canales visibles no marca nada.",
+        "operationId": "mark_server_read_api_v1_channels_read_states_put",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "serverId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Serverid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Marcar un servidor como leído",
+        "tags": [
+          "read-states"
+        ]
+      }
+    },
+    "/api/v1/channels/search": {
+      "get": {
+        "description": "Devuelve los mensajes vigentes de los canales de texto que el usuario ve en el servidor `serverId`, del más reciente al más viejo. `q` busca una subcadena sin distinguir mayúsculas y `author` filtra por username exacto; se puede usar uno o ambos.",
+        "operationId": "search_channel_messages_api_v1_channels_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "serverId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Serverid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "author",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Author"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSearchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Buscar mensajes en un servidor",
+        "tags": [
+          "messages"
+        ]
+      }
+    },
+    "/api/v1/channels/{channel_id}/messages": {
+      "get": {
+        "description": "Devuelve los mensajes del canal en orden cronológico ascendente por `seq`. `before` pagina hacia atrás y `after` hacia adelante; no se combinan.",
+        "operationId": "list_channel_messages_api_v1_channels__channel_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Channel Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El usuario no tiene permiso para ver el canal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El canal no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listar el historial de un canal",
+        "tags": [
+          "messages"
+        ]
+      }
+    },
+    "/api/v1/channels/{channel_id}/read-state": {
+      "put": {
+        "description": "Avanza la posición de lectura hasta `lastReadSeq`. Nunca retrocede y se acota al último mensaje del canal.",
+        "operationId": "mark_channel_read_api_v1_channels__channel_id__read_state_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "channel_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Channel Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadStateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El cuerpo de la solicitud no es JSON válido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El usuario no tiene permiso para ver el canal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El canal no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Marcar un canal como leído",
+        "tags": [
+          "read-states"
+        ]
+      }
+    },
+    "/api/v1/conversations": {
+      "get": {
+        "description": "Devuelve las conversaciones del usuario con el último mensaje, la posición de lectura y la cantidad de mensajes sin leer.",
+        "operationId": "list_conversations_api_v1_conversations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmConversationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listar las conversaciones directas",
+        "tags": [
+          "direct-messages"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "description": "Devuelve los mensajes en orden cronológico ascendente por `seq`. `before` pagina hacia atrás y `after` hacia adelante; no se combinan.",
+        "operationId": "list_direct_messages_api_v1_conversations__conversation_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "after",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "After"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DmHistoryPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El usuario no tiene permiso para ver el canal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El canal no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Listar el historial de una conversación directa",
+        "tags": [
+          "direct-messages"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages/search": {
+      "get": {
+        "description": "Devuelve los mensajes vigentes de la conversación, del más reciente al más viejo. `q` busca una subcadena sin distinguir mayúsculas y `author` filtra por username exacto; se puede usar uno o ambos. Solo el participante puede consultar.",
+        "operationId": "search_direct_messages_api_v1_conversations__conversation_id__messages_search_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "author",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Author"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSearchPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El canal no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Buscar mensajes en una conversación directa",
+        "tags": [
+          "direct-messages"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/read-state": {
+      "put": {
+        "description": "Avanza la posición de lectura hasta `lastReadSeq`. Nunca retrocede y se acota al último mensaje de la conversación.",
+        "operationId": "mark_conversation_read_api_v1_conversations__conversation_id__read_state_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadStateUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El cuerpo de la solicitud no es JSON válido"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Falta el access token o no es válido"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El usuario no tiene permiso para ver el canal"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "El canal no existe"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Parámetros de la solicitud inválidos"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Error interno del servicio"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "summary": "Marcar una conversación directa como leída",
+        "tags": [
+          "direct-messages"
+        ]
+      }
+    }
+  },
+  "servers": [
+    {
+      "description": "Prefijo público expuesto por el API Gateway",
+      "url": "/"
+    }
+  ]
+}

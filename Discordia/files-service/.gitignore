@@ -1,0 +1,10 @@
+target/
+*.class
+.idea/
+*.iml
+.vscode/
+.env
+.env.*
+!.env.example
+gha-creds-*.json
+.DS_Store

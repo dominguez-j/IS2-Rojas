@@ -1,0 +1,22 @@
+services:
+  messaging:
+    environment:
+      SERVER_SERVICE_URI: http://server-service-stub:8080
+    depends_on:
+      server-service-stub:
+        condition: service_healthy
+
+  server-service-stub:
+    image: python:3.13.15-slim-trixie
+    command: ["python", "/server_service_stub.py"]
+    volumes:
+      - ./tests/integration/server_service_stub.py:/server_service_stub.py:ro
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/ready', timeout=2)"
+      interval: 2s
+      timeout: 3s
+      retries: 20

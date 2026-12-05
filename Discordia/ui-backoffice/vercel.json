@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/v1/auth/:path*",
+      "destination": "https://api-gateway.redmushroom-aeb6bfc7.brazilsouth.azurecontainerapps.io/api/v1/auth/:path*"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+
+=== Stress: navegación en escalones 50 -> 100 -> 200 -> 300 -> 400 usuarios + 30 chateando ===
+
+Qué                                        mediana       p95       p99       max cantidad
+GET /servers/{id}/members                   1.37 s    4.88 s    5.57 s    6.91 s     7178
+GET /channels/read-states?serverId=         1.17 s    3.86 s    4.47 s    5.64 s     7178
+WS: mensaje enviado -> ack                  1.03 s    2.03 s    2.55 s    3.28 s     2310
+GET /channels/{id}/messages                 191 ms    1.22 s    1.67 s    2.85 s     7178
+WS: conexión -> ready                        37 ms    1.22 s    1.33 s    1.49 s      210
+WS: mensaje enviado -> le llega a otro       66 ms    1.17 s    1.53 s    1.94 s      348
+GET /servers/{id}/channels                   74 ms    431 ms    671 ms    1.58 s     7388
+GET /servers/{id}/channels/grouped           74 ms    415 ms    620 ms    1.01 s     7178
+GET /servers/                                37 ms    409 ms    661 ms    2.00 s     7388
+GET /servers/{id}                            41 ms    394 ms    620 ms    1.32 s     7178
+GET /conversations                           14 ms    124 ms    828 ms    1.38 s     7178
+
+Pedidos HTTP con error: 0.00%  |  rechazados por rate limit (429): 0
+Mensajes de chat con error o sin ack: 5.71%
+Pedidos HTTP por segundo (promedio): 135.7

@@ -1,0 +1,47 @@
+# Development
+services:
+  app:
+    build: .
+    ports:
+      - "${EXTERNAL_PORT:-8080}:${PORT:-80}"
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/discordia}
+      DB_USER: ${DB_USER:-discordia_user}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      DB_PORT: ${DB_PORT:-5432}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      PASSWORD_RECOVERY_FRONTEND_URL: ${PASSWORD_RECOVERY_FRONTEND_URL:-http://localhost:8081/recover-password}
+      REDIS_URL: ${REDIS_URL:?Definir el Redis compartido con el gateway}
+      DISCORDIA_JWT_SECRET: ${DISCORDIA_JWT_SECRET:?Definir el mismo secret compartido con el gateway}
+      JWT_ISSUER: ${JWT_ISSUER:-https://gateway.discordia.local}
+      INTERNAL_IDENTITY_SECRET: ${INTERNAL_IDENTITY_SECRET:?Definir credencial interna compartida con el gateway}
+      TWO_FACTOR_ENCRYPTION_KEY: ${TWO_FACTOR_ENCRYPTION_KEY:?Definir clave de cifrado de los secretos 2FA}
+      GCS_PENDING_BUCKET: ${GCS_PENDING_BUCKET:?Definir bucket privado de pendientes}
+      GCS_VALIDATED_BUCKET: ${GCS_VALIDATED_BUCKET:?Definir bucket privado de validados}
+      GCS_SIGNER_SERVICE_ACCOUNT: ${GCS_SIGNER_SERVICE_ACCOUNT:?Definir cuenta de servicio firmante}
+      RABBITMQ_URL: ${RABBITMQ_URL:?Definir conexión a LavinMQ}
+      USER_EVENTS_EXCHANGE: ${USER_EVENTS_EXCHANGE:-users.events}
+      AVATAR_THUMBNAIL_ENABLED: ${AVATAR_THUMBNAIL_ENABLED:-false}
+      AVATAR_CONFIRMATION_GRACE: ${AVATAR_CONFIRMATION_GRACE:-PT24H}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${DB_USER:-discordia_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-1234}
+      POSTGRES_DB: ${DB_NAME:-discordia}
+    ports:
+      - "${DB_PORT:-6767}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

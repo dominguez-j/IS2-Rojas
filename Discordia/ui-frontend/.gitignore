@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+
+# Expo
+.expo/
+.vercel/
+dist/
+web-build/
+expo-env.d.ts
+.expo-shared/
+
+# Native (generated on demand by Expo prebuild)
+apps/client/android/
+apps/client/ios/
+
+# Metro
+.metro-health-check*
+
+# tests / coverage
+coverage/
+
+# local configuration
+.env
+.env.*
+!.env.example
+
+# editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# typescript
+*.tsbuildinfo

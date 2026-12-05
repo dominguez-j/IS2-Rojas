@@ -1,0 +1,134 @@
+spring:
+  application:
+    name: discordia-user-service
+
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+    url: ${FLYWAY_DB_URL:${DB_URL}}
+    user: ${FLYWAY_DB_USER:${DB_USER}}
+    password: ${FLYWAY_DB_PASSWORD:${DB_PASSWORD}}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+    baseline-version: 1
+    validate-on-migrate: true
+    clean-disabled: true
+
+  rabbitmq:
+    addresses: ${RABBITMQ_URL}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+server:
+  port: ${PORT:80}
+
+gcs:
+  pending-bucket: ${GCS_PENDING_BUCKET}
+  validated-bucket: ${GCS_VALIDATED_BUCKET}
+  signer-service-account: ${GCS_SIGNER_SERVICE_ACCOUNT}
+
+avatar:
+  publication:
+    enabled: ${AVATAR_OUTBOX_ENABLED:true}
+    poll-ms: ${AVATAR_OUTBOX_POLL_MS:1000}
+    concurrency: ${AVATAR_OUTBOX_CONCURRENCY:2}
+    lease: ${AVATAR_OUTBOX_LEASE:PT2M}
+    confirm-timeout: ${AVATAR_OUTBOX_CONFIRM_TIMEOUT:PT5S}
+    initial-backoff: ${AVATAR_OUTBOX_INITIAL_BACKOFF:PT10S}
+    maximum-backoff: ${AVATAR_OUTBOX_MAXIMUM_BACKOFF:PT5M}
+    alert-threshold: ${AVATAR_OUTBOX_ALERT_THRESHOLD:5}
+    shutdown-wait-seconds: ${AVATAR_OUTBOX_SHUTDOWN_WAIT_SECONDS:15}
+  signing:
+    mode: ${AVATAR_SIGNING_MODE:local}
+    ttl-seconds: ${AVATAR_SIGNED_URL_TTL_SECONDS:300}
+    deletion-safety-seconds: ${AVATAR_DELETION_SAFETY_SECONDS:60}
+  files-service:
+    uri: ${FILES_SERVICE_URI:}
+    audience: ${FILES_SERVICE_AUDIENCE:}
+    connect-timeout: ${FILES_SERVICE_CONNECT_TIMEOUT:PT2S}
+    request-timeout: ${FILES_SERVICE_REQUEST_TIMEOUT:PT5S}
+    upload-attempts: ${FILES_SERVICE_UPLOAD_ATTEMPTS:2}
+  federated-identity:
+    azure-client-id: ${AZURE_MANAGED_IDENTITY_CLIENT_ID:}
+    azure-resource: ${AZURE_FEDERATED_TOKEN_RESOURCE:api://AzureADTokenExchange}
+    gcp-workload-identity-provider: ${GCP_WORKLOAD_IDENTITY_PROVIDER:}
+    gcp-service-account: ${GCP_SERVICE_ACCOUNT:}
+    sts-uri: ${GOOGLE_STS_URI:https://sts.googleapis.com/v1/token}
+    iam-credentials-uri: ${GOOGLE_IAM_CREDENTIALS_URI:https://iamcredentials.googleapis.com/v1}
+    request-timeout: ${FEDERATED_IDENTITY_REQUEST_TIMEOUT:PT5S}
+  default-fallback-color: ${AVATAR_DEFAULT_FALLBACK_COLOR:}
+  listener-enabled: ${AVATAR_LISTENER_ENABLED:}
+  expiration-enabled: ${AVATAR_EXPIRATION_ENABLED:}
+  confirmation-grace: ${AVATAR_CONFIRMATION_GRACE:}
+  expiration-poll-ms: ${AVATAR_EXPIRATION_POLL_MS:}
+  events-exchange: ${AVATAR_EVENTS_EXCHANGE:}
+  commands-exchange: ${AVATAR_COMMANDS_EXCHANGE:}
+  validation-queue: ${AVATAR_VALIDATION_QUEUE:}
+  validation-routing-key: ${AVATAR_VALIDATION_ROUTING_KEY:}
+  cleanup-routing-key: ${AVATAR_CLEANUP_ROUTING_KEY:}
+  dead-letter-exchange: ${AVATAR_DEAD_LETTER_EXCHANGE:}
+  deletion-queue: ${AVATAR_DELETION_QUEUE:}
+  deletion-routing-key: ${AVATAR_DELETION_ROUTING_KEY:}
+  deletion-retry-interval: ${AVATAR_DELETION_RETRY_INTERVAL:}
+  deletion-poll-ms: ${AVATAR_DELETION_POLL_MS:}
+  deletion-retry-enabled: ${AVATAR_DELETION_RETRY_ENABLED:}
+  thumbnail-queue: ${AVATAR_THUMBNAIL_QUEUE:}
+  thumbnail-routing-key: ${AVATAR_THUMBNAIL_ROUTING_KEY:}
+  thumbnail-enabled: ${AVATAR_THUMBNAIL_ENABLED:false}
+
+avatar-local:
+  enabled: ${AVATAR_LOCAL_ENABLED:false}
+  storage-dir: ${AVATAR_LOCAL_STORAGE_DIR:/app/avatar-data}
+  public-base-url: ${AVATAR_LOCAL_PUBLIC_BASE_URL:http://localhost:8082}
+  cors-origins: ${AVATAR_LOCAL_CORS_ORIGINS:http://localhost:8081}
+  max-bytes: ${AVATAR_LOCAL_MAX_BYTES:5000000}
+
+password-recovery:
+  ttl: ${PASSWORD_RECOVERY_TTL:PT1H}
+  frontend-url: ${PASSWORD_RECOVERY_FRONTEND_URL}
+  rate-limit-window: ${PASSWORD_RECOVERY_RATE_LIMIT_WINDOW:PT15M}
+  max-requests-per-window: ${PASSWORD_RECOVERY_MAX_REQUESTS_PER_WINDOW:3}
+
+outbox:
+  exchange: ${NOTIFICATIONS_EXCHANGE:}
+  recovery-routing-key: ${PASSWORD_RECOVERY_ROUTING_KEY:email.send.v1}
+  session-routing-key: ${SESSION_REVOCATION_ROUTING_KEY:auth.sessions.revoke.v2}
+  poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:}
+
+device-pin:
+  max-failed-attempts: ${DEVICE_PIN_MAX_FAILED_ATTEMPTS:5}
+  lock-duration: ${DEVICE_PIN_LOCK_DURATION:PT5M}
+
+two-factor:
+  encryption-key: ${TWO_FACTOR_ENCRYPTION_KEY}
+  issuer: ${TWO_FACTOR_ISSUER:Discordia}
+
+federated:
+  google:
+    jwk-set-uri: ${GOOGLE_JWK_SET_URI:https://www.googleapis.com/oauth2/v3/certs}
+    allowed-client-ids: ${GOOGLE_ALLOWED_CLIENT_IDS:}
+
+springdoc:
+  group-configs:
+    - group: v1
+      paths-to-match:
+        - /api/v1/**
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    urls-primary-name: v1

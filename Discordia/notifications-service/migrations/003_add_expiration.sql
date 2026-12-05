@@ -1,0 +1,2 @@
+ALTER TABLE email_deliveries
+    ADD COLUMN IF NOT EXISTS expires_at TIMESTAMP WITH TIME ZONE;

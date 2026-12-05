@@ -1,0 +1,16 @@
+
+Benchmark de mensajería con 2 réplica(s) de messaging: fases de 30 s, un mensaje cada 5 s por usuario
+
+                                 50 usuarios  100 usuarios  500 usuarios
+Personas por canal                         5            10            10
+Conexiones fallidas                     0.0%          0.0%          0.0%
+Conexiones cortadas                     0.0%          0.0%          0.0%
+Conexión -> ready (p95)                10 ms          9 ms        898 ms
+Mensajes enviados                        286           571          2839
+Mensajes confirmados                  100.0%        100.0%        100.0%
+Ack: mediana                            9 ms          7 ms         11 ms
+Ack: p95                               22 ms         11 ms        1.84 s
+Ack: p99                               39 ms         17 ms        3.28 s
+Llega a otro: mediana                   9 ms          7 ms         13 ms
+Llega a otro: p95                      21 ms         12 ms        2.46 s
+Entregas a otros                        1117          5072         25400

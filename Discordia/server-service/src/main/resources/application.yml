@@ -1,0 +1,165 @@
+logging:
+  structured:
+    format:
+      console: ${LOG_FORMAT:logstash}
+
+spring:
+  application:
+    name: discordia-server-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/discordia_server}
+    username: ${DB_USER:discordia}
+    password: ${DB_PASSWORD:discordia}
+
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+
+  task:
+    scheduling:
+      pool:
+        size: ${TASK_SCHEDULING_POOL_SIZE:3}
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    table: flyway_schema_history_discordia_server
+    enabled: true
+    url: ${FLYWAY_DB_URL:${DB_URL:jdbc:postgresql://localhost:5432/discordia_server}}
+    user: ${FLYWAY_DB_USER:${DB_USER:discordia}}
+    password: ${FLYWAY_DB_PASSWORD:${DB_PASSWORD:discordia}}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE:false}
+    baseline-version: 1
+    validate-on-migrate: true
+    clean-disabled: true
+
+  rabbitmq:
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+loki:
+  url: ${LOKI_URL:http://localhost:3100}
+  username: ${LOKI_USERNAME:}
+  password: ${LOKI_PASSWORD:}
+  audit-lookback-seconds: ${LOKI_AUDIT_LOOKBACK_SECONDS:2592000}
+  # Manda los eventos de auditoría directo a Loki. Solo donde no hay Alloy llevando los logs
+  # (Azure): en GCP lo hace Alloy desde Cloud Logging y se duplicarían.
+  push-enabled: ${LOKI_PUSH_ENABLED:false}
+
+server:
+  port: ${PORT:80}
+
+server-events:
+  exchange: ${SERVER_EVENTS_EXCHANGE:server.events}
+  routing-key: ${CHANNEL_DELETED_ROUTING_KEY:channel.deleted.v1}
+  poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:1000}
+  authorization:
+    exchange: ${SERVER_EVENTS_EXCHANGE:server.events}
+    routing-key: ${SERVER_AUTHORIZATION_CHANGED_ROUTING_KEY:server.authorization.changed.v1}
+
+channel-readers:
+  enabled: ${CHANNEL_READERS_ENABLED:true}
+  queue: ${CHANNEL_READERS_QUEUE:server.channel.readers.v1}
+
+server-membership:
+  requests-exchange: ${SERVER_MEMBERSHIP_REQUESTS_EXCHANGE:request-to.server}
+  queue: ${SERVER_MEMBERSHIP_QUEUE:server.membership.user-servers.v1}
+  listener-enabled: ${SERVER_MEMBERSHIP_LISTENER_ENABLED:true}
+
+server-deletion:
+  worker:
+    poll-interval-ms: ${SERVER_DELETION_POLL_INTERVAL_MS:1000}
+    batch-size: ${SERVER_DELETION_BATCH_SIZE:10}
+    lease-duration-ms: ${SERVER_DELETION_LEASE_DURATION_MS:30000}
+    lease-renew-interval-ms: ${SERVER_DELETION_LEASE_RENEW_INTERVAL_MS:10000}
+
+moderation:
+  messaging-audit:
+    listener-enabled: ${MODERATION_MESSAGING_AUDIT_LISTENER_ENABLED:true}
+    exchange: ${MODERATION_EVENTS_EXCHANGE:messaging.moderation.events}
+    routing-key: ${MODERATION_MESSAGE_DELETED_ROUTING_KEY:message.deleted}
+    queue: ${MODERATION_MESSAGE_DELETED_QUEUE:server.moderation.message-deleted.v1}
+
+emojis:
+  storage:
+    # Los mismos buckets que usa el servicio de imágenes (BIS) para avatares.
+    pending-bucket: ${GCS_PENDING_BUCKET:}
+    validated-bucket: ${GCS_VALIDATED_BUCKET:}
+    signer-service-account: ${GCS_SIGNER_SERVICE_ACCOUNT:}
+    upload-ttl: ${EMOJI_UPLOAD_URL_TTL:PT10M}
+    read-ttl: ${EMOJI_READ_URL_TTL:PT1H}
+    host: ${EMOJI_STORAGE_HOST:}
+  validation:
+    listener-enabled: ${EMOJI_VALIDATION_LISTENER_ENABLED:true}
+    exchange: ${EMOJI_EVENTS_EXCHANGE:emoji.events}
+    routing-key: ${EMOJI_VALIDATED_ROUTING_KEY:emoji.validated.v1}
+    queue: ${EMOJI_VALIDATED_QUEUE:server.emoji.validated.v1}
+    expiration-poll-ms: ${EMOJI_EXPIRATION_POLL_MS:60000}
+  # Bajas de archivos de emojis rechazados, vencidos o de servidores borrados (las ejecuta BIS).
+  deletion:
+    listener-enabled: ${EMOJI_DELETION_LISTENER_ENABLED:true}
+    commands-exchange: ${EMOJI_COMMANDS_EXCHANGE:emoji.commands}
+    routing-key: ${EMOJI_DELETE_ROUTING_KEY:emoji.delete.v1}
+    events-exchange: ${EMOJI_EVENTS_EXCHANGE:emoji.events}
+    completed-routing-key: ${EMOJI_DELETED_ROUTING_KEY:emoji.deleted.v1}
+    queue: ${EMOJI_DELETED_QUEUE:server.emoji.deleted.v1}
+    retry-poll-ms: ${EMOJI_DELETION_RETRY_POLL_MS:60000}
+
+# Identidad federada de Azure en Google Cloud para firmar las URLs de emojis e íconos fuera de
+# GCP. Vacío usa las Application Default Credentials (Cloud Run). IDENTITY_ENDPOINT e
+# IDENTITY_HEADER los inyecta Container Apps al asignar una identidad administrada.
+gcp:
+  federation:
+    workload-identity-provider: ${GCP_WORKLOAD_IDENTITY_PROVIDER:}
+    azure-resource: ${AZURE_FEDERATED_TOKEN_RESOURCE:}
+    azure-client-id: ${AZURE_MANAGED_IDENTITY_CLIENT_ID:}
+    identity-endpoint: ${IDENTITY_ENDPOINT:}
+    identity-header: ${IDENTITY_HEADER:}
+    sts-uri: ${GOOGLE_STS_URI:https://sts.googleapis.com/v1/token}
+
+# Iconos de servidor: usan los buckets y el firmante de emojis (emojis.storage) con el
+# prefijo pending/server-icons/. BIS valida, genera la miniatura y borra los archivos.
+server-icons:
+  expiration-poll-ms: ${SERVER_ICON_EXPIRATION_POLL_MS:60000}
+  deletion-retry-poll-ms: ${SERVER_ICON_DELETION_RETRY_POLL_MS:60000}
+  messaging:
+    listener-enabled: ${SERVER_ICON_LISTENER_ENABLED:true}
+    events-exchange: ${SERVER_ICON_EVENTS_EXCHANGE:server-icon.events}
+    commands-exchange: ${SERVER_ICON_COMMANDS_EXCHANGE:server-icon.commands}
+    validated-routing-key: ${SERVER_ICON_VALIDATED_ROUTING_KEY:server-icon.validated.v1}
+    thumbnail-routing-key: ${SERVER_ICON_THUMBNAIL_ROUTING_KEY:server-icon.thumbnail.completed.v1}
+    deleted-routing-key: ${SERVER_ICON_DELETED_ROUTING_KEY:server-icon.deleted.v1}
+    delete-routing-key: ${SERVER_ICON_DELETE_ROUTING_KEY:server-icon.delete.v1}
+    validation-queue: ${SERVER_ICON_VALIDATED_QUEUE:server.server-icon.validated.v1}
+    thumbnail-queue: ${SERVER_ICON_THUMBNAIL_QUEUE:server.server-icon.thumbnail.v1}
+    deletion-queue: ${SERVER_ICON_DELETED_QUEUE:server.server-icon.deleted.v1}
+
+springdoc:
+  group-configs:
+    - group: v1
+      paths-to-match:
+        - /api/v1/**
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    urls-primary-name: v1
+
+# Integracion con Messaging Service
+messaging-service:
+  uri: ${MESSAGING_SERVICE_URI:http://localhost:8080}
+
+# Secreto interno para comunicacion entre servicios
+internal:
+  service:
+    secret: ${INTERNAL_SERVICE_SECRET:dev-internal-service-secret-change-me-32b}
+
+push-permissions:
+  v2-enabled: ${PUSH_PERMISSION_V2_ENABLED:false}

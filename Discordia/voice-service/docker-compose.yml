@@ -1,0 +1,19 @@
+# Development
+services:
+  app:
+    build: .
+    ports:
+      - "${EXTERNAL_PORT:-8080}:${PORT:-80}"
+    environment:
+      PORT: ${PORT:-80}
+      SERVERS_SERVICE_URI: ${SERVERS_SERVICE_URI:-http://servers-service:80}
+      MESSAGING_SERVICE_URI: ${MESSAGING_SERVICE_URI:-http://messaging-service:80}
+      REDIS_URL: ${REDIS_URL:?Definir el Redis compartido con el gateway}
+      DISCORDIA_JWT_SECRET: ${DISCORDIA_JWT_SECRET:?Definir el secreto compartido con el gateway}
+      JWT_ISSUER: ${JWT_ISSUER:-https://gateway.discordia.local}
+      LIVEKIT_URL: ${LIVEKIT_URL:-ws://host.docker.internal:7880}
+      LIVEKIT_API_KEY: ${LIVEKIT_API_KEY:-devkey}
+      LIVEKIT_API_SECRET: ${LIVEKIT_API_SECRET:-secret}
+      VOICE_EVENTS_ENABLED: ${VOICE_EVENTS_ENABLED:-false}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@host.docker.internal:5672}
+      VOICE_EVENTS_EXCHANGE: ${VOICE_EVENTS_EXCHANGE:-voice.events}

@@ -1,0 +1,560 @@
+asyncapi: '3.0.0'
+info:
+  title: Notificaciones en tiempo real de Messaging
+  version: '0.2.0'
+  description: >-
+    Contratos implementados en Messaging: miniatura por usuario y servidor, aviso de
+    llamadas privadas a sus participantes, aviso de participantes de voz a quienes
+    observan el servidor, cambio de estado de actividad a su dueño y a quienes observan sus
+    servidores, y despacho configurable de avisos por canal. channel-refresh se conserva solo para
+    pruebas: puede actualizarse si un flujo real lo adopta o eliminarse si ninguno lo
+    necesita. No es un contrato funcional estable. El frontend se integra por separado.
+defaultContentType: application/json
+channels:
+  thumbnailUpdated:
+    address: users.profile.thumbnail-updated.v1
+    description: >-
+      Ejemplo del grupo users.profile. La cola compartida messaging.realtime.users.profile
+      se enlaza con users.profile.*.v1. users.events es el nombre predeterminado del
+      exchange, configurable en el productor y en Messaging.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: users.events
+          type: topic
+          durable: true
+        bindingVersion: '0.3.0'
+    messages:
+      thumbnailUpdated:
+        $ref: '#/components/messages/ThumbnailUpdated'
+  presenceStateChanged:
+    address: users.presence.state-changed.v1
+    description: >-
+      Grupo users.presence. La cola compartida messaging.realtime.users.presence se enlaza con
+      users.presence.*.v1 en el exchange users.events.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: users.events
+          type: topic
+          durable: true
+        bindingVersion: '0.3.0'
+    messages:
+      presenceStateChanged:
+        $ref: '#/components/messages/PresenceStateChanged'
+  callUpdated:
+    address: voice.calls.call-updated.v1
+    description: >-
+      Grupo voice.calls. La cola compartida messaging.realtime.voice.calls se enlaza con
+      voice.calls.*.v1. voice.events es el nombre predeterminado del exchange, configurable
+      en Voice Service (VOICE_EVENTS_EXCHANGE) y en Messaging.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: voice.events
+          type: topic
+          durable: true
+        bindingVersion: '0.3.0'
+    messages:
+      callUpdated:
+        $ref: '#/components/messages/CallUpdated'
+  participantsChanged:
+    address: voice.rooms.participants-changed.v1
+    description: >-
+      Grupo voice.rooms. La cola compartida messaging.realtime.voice.rooms se enlaza con
+      voice.rooms.*.v1 en el exchange voice.events. Voice lo publica a partir del webhook
+      de LiveKit cuando alguien entra o sale de un canal de voz.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: voice.events
+          type: topic
+          durable: true
+        bindingVersion: '0.3.0'
+    messages:
+      participantsChanged:
+        $ref: '#/components/messages/ParticipantsChanged'
+  userAudience:
+    address: 'dm.user.{username}'
+    description: >-
+      Cada instancia vincula su cola exclusiva al username autenticado. La instancia
+      verifica que el destino de la ruta, la audiencia y el username del frame coincidan.
+    parameters:
+      username:
+        description: Username canónico del usuario destinatario.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: messaging.events.v2
+          type: direct
+          durable: true
+        bindingVersion: '0.3.0'
+    messages:
+      audienceNotice:
+        $ref: '#/components/messages/UserAudienceNotice'
+  channelAudience:
+    address: '{channelId}'
+    description: >-
+      UUID sin prefijo en el exchange direct de audiencia. Cada instancia usa su
+      binding existente por suscripción u observación. audience.delivery se aplica
+      localmente: subscribers=S, observers=W menos S, all=unión de S y W.
+      El canal de la clave, la audiencia y el frame deben coincidir. El frame
+      channel-refresh de este ejemplo es exclusivamente de pruebas y provisional.
+    parameters:
+      channelId:
+        description: UUID del canal destinatario.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: messaging.events.v2
+          type: direct
+          durable: true
+        bindingVersion: '0.3.0'
+    messages:
+      audienceNotice:
+        $ref: '#/components/messages/ChannelAudienceNotice'
+  websocket:
+    address: /api/v1/ws
+    description: Conexión WebSocket autenticada por el Gateway y Messaging.
+    messages:
+      thumbnailRefresh:
+        $ref: '#/components/messages/ThumbnailRefresh'
+      channelRefresh:
+        $ref: '#/components/messages/ChannelRefresh'
+      callRefresh:
+        $ref: '#/components/messages/CallRefresh'
+      voiceParticipantsRefresh:
+        $ref: '#/components/messages/VoiceParticipantsRefresh'
+      presenceRefresh:
+        $ref: '#/components/messages/PresenceRefresh'
+operations:
+  receivePresenceStateChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/presenceStateChanged'
+    messages:
+      - $ref: '#/channels/presenceStateChanged/messages/presenceStateChanged'
+    description: >-
+      Guarda el estado elegido y, si cambia lo que ven los demás, avisa. Conectarse y
+      desconectarse también generan el aviso, sin evento de origen.
+  sendPresenceRefresh:
+    action: send
+    channel:
+      $ref: '#/channels/websocket'
+    messages:
+      - $ref: '#/channels/websocket/messages/presenceRefresh'
+    description: >-
+      Aviso descartable a los otros sockets del usuario, a sus contactos de DM (hasta 200) y a
+      quienes observan sus servidores. El cliente consulta el estado con el frame presence.query.
+  receiveThumbnailUpdated:
+    action: receive
+    channel:
+      $ref: '#/channels/thumbnailUpdated'
+    messages:
+      - $ref: '#/channels/thumbnailUpdated/messages/thumbnailUpdated'
+    description: >-
+      Desplegar el manejador en todas las réplicas elegibles antes de habilitar la
+      publicación. User Service publica después del commit y no espera respuesta de
+      Messaging. Una entrega inválida se registra y se descarta.
+  receiveCallUpdated:
+    action: receive
+    channel:
+      $ref: '#/channels/callUpdated'
+    messages:
+      - $ref: '#/channels/callUpdated/messages/callUpdated'
+    description: >-
+      Voice Service publica cada cambio de estado de una llamada privada. Messaging avisa
+      por UserAudience al que llama y al que recibe. Desplegar este manejador antes de
+      habilitar CALL_EVENTS_ENABLED en Voice; sin cola enlazada, el aviso se descarta.
+  receiveParticipantsChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/participantsChanged'
+    messages:
+      - $ref: '#/channels/participantsChanged/messages/participantsChanged'
+    description: >-
+      Messaging avisa por ServerAudience a los sockets que observan el servidor del canal
+      (clave server.{serverId} del exchange de audiencia).
+  publishUserAudienceNotice:
+    action: send
+    channel:
+      $ref: '#/channels/userAudience'
+    messages:
+      - $ref: '#/channels/userAudience/messages/audienceNotice'
+  receiveUserAudienceNotice:
+    action: receive
+    channel:
+      $ref: '#/channels/userAudience'
+    messages:
+      - $ref: '#/channels/userAudience/messages/audienceNotice'
+  publishChannelAudienceNotice:
+    action: send
+    channel:
+      $ref: '#/channels/channelAudience'
+    messages:
+      - $ref: '#/channels/channelAudience/messages/audienceNotice'
+  receiveChannelAudienceNotice:
+    action: receive
+    channel:
+      $ref: '#/channels/channelAudience'
+    messages:
+      - $ref: '#/channels/channelAudience/messages/audienceNotice'
+  sendChannelRefresh:
+    action: send
+    channel:
+      $ref: '#/channels/websocket'
+    messages:
+      - $ref: '#/channels/websocket/messages/channelRefresh'
+    description: >-
+      Operación exclusiva de pruebas del despacho local. No tiene productor de negocio
+      ni manejador frontend. Revisar el contrato antes de adoptarlo en un flujo real;
+      eliminarlo si ningún flujo lo necesita. No cambia permisos.
+  sendCallRefresh:
+    action: send
+    channel:
+      $ref: '#/channels/websocket'
+    messages:
+      - $ref: '#/channels/websocket/messages/callRefresh'
+    description: >-
+      Aviso descartable: el cliente consulta GET /api/v1/voice/calls/current. Si se pierde,
+      el cliente se recupera al reconectar el WebSocket o al volver a primer plano.
+  sendVoiceParticipantsRefresh:
+    action: send
+    channel:
+      $ref: '#/channels/websocket'
+    messages:
+      - $ref: '#/channels/websocket/messages/voiceParticipantsRefresh'
+    description: >-
+      Aviso descartable: el cliente consulta GET /api/v1/voice/servers/{serverId}/participants.
+      El mute no genera aviso; lo cubre el sondeo lento del cliente.
+  sendThumbnailRefresh:
+    action: send
+    channel:
+      $ref: '#/channels/websocket'
+    messages:
+      - $ref: '#/channels/websocket/messages/thumbnailRefresh'
+    description: >-
+      Aviso descartable para recargar la miniatura de un usuario. Lo reciben el dueño, sus
+      contactos de DM (hasta 200) y quienes observan sus servidores.
+components:
+  messages:
+    PresenceStateChanged:
+      title: Estado elegido del perfil cambiado
+      description: >-
+        Estado que eligió el usuario, manual o por inactividad. No indica si está conectado.
+      payload:
+        type: object
+        required: [eventId, source, type, version, payload]
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          source:
+            const: users
+          type:
+            const: state-changed
+          version:
+            const: 1
+          payload:
+            type: object
+            required: [username, state]
+            properties:
+              username:
+                $ref: '#/components/schemas/Username'
+              state:
+                enum: [ONLINE, IDLE, DO_NOT_DISTURB, HIDDEN]
+      examples:
+        - payload:
+            eventId: '5b0c1d7e-5f40-4a51-9d2c-1f8e2a7c3b10'
+            source: users
+            type: state-changed
+            version: 1
+            payload:
+              username: mateo
+              state: DO_NOT_DISTURB
+    PresenceRefresh:
+      title: Recargar estado de actividad
+      payload:
+        type: object
+        additionalProperties: false
+        required: [type, username]
+        properties:
+          type:
+            const: presence-refresh
+          username:
+            $ref: '#/components/schemas/Username'
+    ThumbnailUpdated:
+      title: Miniatura actualizada
+      description: >-
+        Los productores actuales incluyen uploadId; consumidores v1 aceptan avisos
+        anteriores sin ese campo. Identifica la carga, no una revision de TN o crop.
+        La URL autorizada y el crop vigente se consultan en el endpoint de TN.
+      payload:
+        type: object
+        required: [eventId, source, type, version, payload]
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          source:
+            const: users
+          type:
+            const: thumbnail-updated
+          version:
+            const: 1
+          payload:
+            type: object
+            required: [username]
+            properties:
+              username:
+                $ref: '#/components/schemas/Username'
+              uploadId:
+                type: string
+                format: uuid
+      examples:
+        - payload:
+            eventId: 'ce030bdc-1699-4056-927f-2ea74d8e0cbb'
+            source: users
+            type: thumbnail-updated
+            version: 1
+            payload:
+              username: mateo
+              uploadId: '9c7a6b5d-4936-4a28-9e39-0519a6d2b42a'
+    CallUpdated:
+      title: Llamada privada actualizada
+      description: >-
+        No incluye el estado: identifica la llamada y a quién avisar. El estado y los
+        permisos se resuelven al consultar Voice Service.
+      payload:
+        type: object
+        required: [eventId, source, type, version, payload]
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          source:
+            const: voice
+          type:
+            const: call-updated
+          version:
+            const: 1
+          payload:
+            type: object
+            required: [callId, caller, callee]
+            properties:
+              callId:
+                type: string
+                format: uuid
+              caller:
+                $ref: '#/components/schemas/Username'
+              callee:
+                $ref: '#/components/schemas/Username'
+      examples:
+        - payload:
+            eventId: '5f0d3c1e-8a8e-4c55-9d1e-3b7a9f3a2c11'
+            source: voice
+            type: call-updated
+            version: 1
+            payload:
+              callId: '00000000-0000-0000-0000-0000000000c1'
+              caller: alice
+              callee: bob
+    ParticipantsChanged:
+      title: Cambiaron los participantes de un canal de voz
+      payload:
+        type: object
+        required: [eventId, source, type, version, payload]
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          source:
+            const: voice
+          type:
+            const: participants-changed
+          version:
+            const: 1
+          payload:
+            type: object
+            required: [serverId, channelId]
+            properties:
+              serverId:
+                type: string
+                format: uuid
+              channelId:
+                type: string
+                format: uuid
+    VoiceParticipantsRefresh:
+      title: Recarga de participantes de voz
+      payload:
+        $ref: '#/components/schemas/VoiceParticipantsRefreshFrame'
+      examples:
+        - payload:
+            type: voice-participants-refresh
+            serverId: '00000000-0000-0000-0000-000000000001'
+            channelId: '00000000-0000-0000-0000-000000000002'
+    CallRefresh:
+      title: Recarga de la llamada privada
+      payload:
+        $ref: '#/components/schemas/CallRefreshFrame'
+      examples:
+        - payload:
+            type: call-refresh
+            callId: '00000000-0000-0000-0000-0000000000c1'
+    UserAudienceNotice:
+      title: Aviso dirigido a un usuario
+      payload:
+        type: object
+        required: [type, eventId, audience, frame]
+        properties:
+          type:
+            const: audience.notification
+          eventId:
+            type: string
+            format: uuid
+          audience:
+            type: object
+            required: [type, username]
+            properties:
+              type:
+                const: user
+              username:
+                $ref: '#/components/schemas/Username'
+          frame:
+            oneOf:
+              - $ref: '#/components/schemas/ThumbnailRefreshFrame'
+              - $ref: '#/components/schemas/CallRefreshFrame'
+      examples:
+        - payload:
+            type: audience.notification
+            eventId: 'ce030bdc-1699-4056-927f-2ea74d8e0cbb'
+            audience:
+              type: user
+              username: mateo
+            frame:
+              type: thumbnail-refresh
+              username: mateo
+              uploadId: '9c7a6b5d-4936-4a28-9e39-0519a6d2b42a'
+    ChannelAudienceNotice:
+      title: Aviso de prueba con selección de destinatarios del canal
+      description: >-
+        Ejemplo provisional para probar los modos de canal con channel-refresh.
+        Su adopción funcional exige revisar el contrato; puede eliminarse.
+      payload:
+        type: object
+        required: [type, eventId, audience, frame]
+        properties:
+          type:
+            const: audience.notification
+          eventId:
+            type: string
+            format: uuid
+          audience:
+            type: object
+            additionalProperties: false
+            required: [type, channelId]
+            properties:
+              type:
+                const: channel
+              channelId:
+                type: string
+                format: uuid
+              delivery:
+                type: string
+                enum: [subscribers, observers, all]
+                default: all
+          frame:
+            $ref: '#/components/schemas/ChannelRefreshFrame'
+      examples:
+        - payload:
+            type: audience.notification
+            eventId: 'ce030bdc-1699-4056-927f-2ea74d8e0cbb'
+            audience:
+              type: channel
+              channelId: '11111111-1111-4111-8111-111111111111'
+              delivery: observers
+            frame:
+              type: channel-refresh
+              channelId: '11111111-1111-4111-8111-111111111111'
+    ChannelRefresh:
+      title: Frame provisional de prueba del despacho por canal
+      description: >-
+        Uso exclusivo en pruebas. No corresponde a un flujo de negocio aprobado.
+        Actualizar nombre, payload y semántica si un flujo real lo adopta;
+        eliminarlo si ningún flujo lo necesita.
+      payload:
+        $ref: '#/components/schemas/ChannelRefreshFrame'
+      examples:
+        - payload:
+            type: channel-refresh
+            channelId: '11111111-1111-4111-8111-111111111111'
+    ThumbnailRefresh:
+      title: Recarga de miniatura
+      payload:
+        $ref: '#/components/schemas/ThumbnailRefreshFrame'
+      examples:
+        - payload:
+            type: thumbnail-refresh
+            username: mateo
+            uploadId: '9c7a6b5d-4936-4a28-9e39-0519a6d2b42a'
+  schemas:
+    ChannelRefreshFrame:
+      description: Frame exclusivo de pruebas, provisional y sujeto a actualización o eliminación.
+      type: object
+      additionalProperties: false
+      required: [type, channelId]
+      properties:
+        type:
+          const: channel-refresh
+        channelId:
+          type: string
+          format: uuid
+    CallRefreshFrame:
+      description: Volver a consultar la llamada abierta del usuario en Voice Service.
+      type: object
+      additionalProperties: false
+      required: [type, callId]
+      properties:
+        type:
+          const: call-refresh
+        callId:
+          type: string
+          format: uuid
+    VoiceParticipantsRefreshFrame:
+      description: Volver a consultar los participantes de los canales de voz del servidor.
+      type: object
+      additionalProperties: false
+      required: [type, serverId, channelId]
+      properties:
+        type:
+          const: voice-participants-refresh
+        serverId:
+          type: string
+          format: uuid
+        channelId:
+          type: string
+          format: uuid
+    Username:
+      type: string
+      pattern: '^[a-z0-9._-]{3,22}$'
+    ThumbnailRefreshFrame:
+      description: >-
+        Recargar solo la TN y su crop de presentacion desde el endpoint de TN.
+        uploadId es opcional para compatibilidad y se omite cuando no se conoce.
+        No constituye una URL ni una revision ordenable; prevalece el recurso del endpoint.
+      type: object
+      required: [type, username]
+      properties:
+        type:
+          const: thumbnail-refresh
+        username:
+          $ref: '#/components/schemas/Username'
+        uploadId:
+          type: string
+          format: uuid

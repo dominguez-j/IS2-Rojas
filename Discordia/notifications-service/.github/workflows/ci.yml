@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: ns_test
+          POSTGRES_PASSWORD: ns_local_test
+          POSTGRES_DB: ns_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ns_test -d ns_test"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      NS_TEST_POSTGRES_URL: postgresql+asyncpg://ns_test:ns_local_test@localhost:5432/ns_test
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@8d55fbecc275b1c35dbe060458839f8d30439ccf
+
+      - name: Configurar Python 3.13
+        run: uv python install 3.13
+
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Lint (Ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Tests + cobertura (mínimo 70%)
+        run: |
+          uv run pytest --cov=app --cov-report=term-missing
+          uv run coverage report --fail-under=70
+
+
+      - name: Build de imagen Docker
+        run: docker build -t notifications-service:${{ github.sha }} .
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Semgrep SAST
+        uses: docker://semgrep/semgrep
+        with:
+          args: semgrep scan --config p/ci --metrics=off --error --timeout 180

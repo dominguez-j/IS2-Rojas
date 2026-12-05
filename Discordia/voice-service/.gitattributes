@@ -1,0 +1,14 @@
+# Normaliza los finales de línea en el checkout para que el script de Maven se
+# comporte igual en todos los sistemas, igual que en server-service.
+#
+# Sin esto, un clone en Windows o con core.autocrlf=true trae mvnw con CRLF y el
+# shebang deja de funcionar ("./mvnw: not found" al construir la imagen desde una
+# copia local, por ejemplo con `gcloud run deploy --source .`). El CI no se ve
+# afectado porque en Linux el checkout ya es con LF.
+
+* text=auto eol=lf
+
+# Estos sí necesitan CRLF para funcionar en Windows.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf

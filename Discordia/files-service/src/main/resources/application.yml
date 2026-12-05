@@ -1,0 +1,208 @@
+vault:
+  config:
+    avatar-url-enabled: ${BIS_AVATAR_URL_ENABLED:false}
+    avatar-url-audience: ${BIS_AVATAR_URL_AUDIENCE:}
+    avatar-url-caller: ${BIS_AVATAR_URL_CALLER_SUBJECT:}
+    avatar-url-signer: ${BIS_AVATAR_URL_SIGNER:}
+    message-upload-enabled: ${BIS_MESSAGE_UPLOAD_ENABLED:false}
+    message-attachment-cleanup-enabled: ${BIS_MESSAGE_ATTACHMENT_CLEANUP_ENABLED:false}
+    message-linked-attachment-deletion-enabled: ${BIS_LINKED_ATTACHMENT_DELETION_ENABLED:false}
+    message-upload-audience: ${BIS_MESSAGE_UPLOAD_AUDIENCE:}
+    message-upload-caller: ${BIS_MESSAGE_UPLOAD_CALLER_SUBJECT:}
+    message-upload-bucket: ${BIS_MESSAGE_UPLOAD_BUCKET:message-files}
+    message-upload-signer: ${BIS_MESSAGE_UPLOAD_SIGNER:}
+    message-upload-confirmation-enabled: ${BIS_MESSAGE_UPLOAD_CONFIRMATION_ENABLED:false}
+    message-upload-subscription: ${BIS_MESSAGE_UPLOAD_SUBSCRIPTION:}
+    message-download-enabled: ${BIS_MESSAGE_DOWNLOAD_ENABLED:false}
+    message-download-messaging-origin: ${BIS_MESSAGE_DOWNLOAD_MESSAGING_ORIGIN:}
+    message-download-servers-origin: ${BIS_MESSAGE_DOWNLOAD_SERVERS_ORIGIN:}
+    message-download-gateway-subject: ${BIS_MESSAGE_DOWNLOAD_GATEWAY_SUBJECT:}
+    bis-recover-missing-thumbnail-feature-enabled: ${BIS_RECOVER_MISSING_THUMBNAIL_FEATURE_ENABLED:false}
+    bis-missing-thumbnail-recovery-interval: ${BIS_MISSING_THUMBNAIL_RECOVERY_INTERVAL:15m}
+    bis-missing-thumbnail-recovery-batch-size: ${BIS_MISSING_THUMBNAIL_RECOVERY_BATCH_SIZE:100}
+    bis-thumbnail-enabled: ${BIS_THUMBNAIL_ENABLED:false}
+    bis-thumbnail-event-dispatch: ${BIS_THUMBNAIL_EVENT_DISPATCH:false}
+    bis-thumbnail-concurrency: ${BIS_THUMBNAIL_CONCURRENCY:2}
+    bis-thumbnail-lease: ${BIS_THUMBNAIL_LEASE:5m}
+    bis-thumbnail-poll-interval: ${BIS_THUMBNAIL_POLL_INTERVAL:1s}
+    bis-thumbnail-http-timeout: ${BIS_THUMBNAIL_HTTP_TIMEOUT:30s}
+    bis-thumbnail-signed-url-ttl: ${BIS_THUMBNAIL_SIGNED_URL_TTL:10m}
+    bis-thumbnail-endpoint: ${BIS_THUMBNAIL_ENDPOINT:}
+    bis-thumbnail-signer: ${BIS_THUMBNAIL_SIGNER:}
+    bis-thumbnail-max-dimension: ${BIS_THUMBNAIL_MAX_DIMENSION:256}
+    bis-thumbnail-quality: ${BIS_THUMBNAIL_QUALITY:80}
+    bis-thumbnail-max-bytes: ${BIS_THUMBNAIL_MAX_BYTES:300000}
+    db-pool-size: ${DB_POOL_SIZE:10}
+    flyway-enabled: ${FLYWAY_ENABLED:false}
+    bis-deletion-enabled: ${BIS_DELETION_ENABLED:false}
+    bis-avatar-deletion-event-dispatch: ${BIS_AVATAR_DELETION_EVENT_DISPATCH:false}
+    bis-emoji-deletion-event-dispatch: ${BIS_EMOJI_DELETION_EVENT_DISPATCH:false}
+    bis-server-icon-deletion-event-dispatch: ${BIS_SERVER_ICON_DELETION_EVENT_DISPATCH:false}
+    bis-reconciliation-event-dispatch: ${BIS_RECONCILIATION_EVENT_DISPATCH:false}
+    bis-deletion-concurrency: ${BIS_DELETION_CONCURRENCY:2}
+    bis-deletion-lease: ${BIS_DELETION_LEASE:2m}
+    bis-deletion-listener-concurrency: ${BIS_DELETION_LISTENER_CONCURRENCY:1}
+    bis-validation-enabled: ${BIS_VALIDATION_ENABLED:false}
+    bis-validation-lease: ${BIS_VALIDATION_LEASE:2m}
+    bis-pubsub-concurrency: ${BIS_PUBSUB_CONCURRENCY:8}
+    gcs-pending-bucket: ${GCS_PENDING_BUCKET:}
+    gcs-validated-bucket: ${GCS_VALIDATED_BUCKET:}
+    bis-outbox-concurrency: ${BIS_OUTBOX_CONCURRENCY:2}
+    bis-outbox-lease: ${BIS_OUTBOX_LEASE:2m}
+    bis-outbox-confirm-timeout: ${BIS_OUTBOX_CONFIRM_TIMEOUT:10s}
+    bis-outbox-event-dispatch: ${BIS_OUTBOX_EVENT_DISPATCH:false}
+    bis-tasks-enabled: ${BIS_TASKS_ENABLED:false}
+    bis-storage-enabled: ${BIS_STORAGE_ENABLED:false}
+    bis-pubsub-enabled: ${BIS_PUBSUB_ENABLED:false}
+    gcs-pubsub-subscription: ${GCS_PUBSUB_SUBSCRIPTION:}
+    bis-validation-concurrency: ${BIS_VALIDATION_CONCURRENCY:8}
+    bis-validation-event-dispatch: ${BIS_VALIDATION_EVENT_DISPATCH:false}
+    bis-validation-max-dimension: ${BIS_VALIDATION_MAX_DIMENSION:8192}
+    bis-validation-max-pixels: ${BIS_VALIDATION_MAX_PIXELS:10000000}
+    bis-pubsub-max-outstanding-bytes: ${BIS_PUBSUB_MAX_OUTSTANDING_BYTES:40000000}
+    bis-pubsub-max-ack-extension: ${BIS_PUBSUB_MAX_ACK_EXTENSION:30m}
+    port: ${PORT:80}
+    bis-environment: ${BIS_ENVIRONMENT:local}
+  secret:
+    internal-service: ${INTERNAL_SERVICE_SECRET:}
+    imagekit-private-key: ${IMAGEKIT_PRIVATE_KEY:}
+    db-url: ${DB_URL:jdbc:postgresql://localhost:6767/discordia_bis}
+    db-user: ${DB_USER:}
+    db-password: ${DB_PASSWORD:}
+    lavinmq-url: ${LAVINMQ_URL:}
+
+spring:
+  application:
+    name: discordia-bucket-and-images-processor
+    version: "@project.version@"
+
+  datasource:
+    url: ${vault.secret.db-url}
+    username: ${vault.secret.db-user}
+    password: ${vault.secret.db-password}
+    hikari:
+      maximum-pool-size: ${vault.config.db-pool-size}
+      connection-timeout: 10000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: ${vault.config.flyway-enabled}
+    baseline-on-migrate: false
+    clean-disabled: true
+
+  rabbitmq:
+    addresses: ${vault.secret.lavinmq-url}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        auto-startup: false
+
+bis:
+  avatar-url:
+    enabled: ${vault.config.avatar-url-enabled}
+    audience: ${vault.config.avatar-url-audience}
+    caller: ${vault.config.avatar-url-caller}
+    signer: ${vault.config.avatar-url-signer}
+  message-upload:
+    enabled: ${vault.config.message-upload-enabled}
+    cleanup:
+      enabled: ${vault.config.message-attachment-cleanup-enabled}
+    linked-deletion:
+      enabled: ${vault.config.message-linked-attachment-deletion-enabled}
+    audience: ${vault.config.message-upload-audience}
+    caller: ${vault.config.message-upload-caller}
+    bucket: ${vault.config.message-upload-bucket}
+    signer: ${vault.config.message-upload-signer}
+    download:
+      enabled: ${vault.config.message-download-enabled}
+      messaging-origin: ${vault.config.message-download-messaging-origin}
+      servers-origin: ${vault.config.message-download-servers-origin}
+      gateway-subject: ${vault.config.message-download-gateway-subject}
+    confirmation:
+      enabled: ${vault.config.message-upload-confirmation-enabled}
+      subscription: ${vault.config.message-upload-subscription}
+  thumbnail:
+    recovery:
+      enabled: ${vault.config.bis-recover-missing-thumbnail-feature-enabled}
+      interval: ${vault.config.bis-missing-thumbnail-recovery-interval}
+      batch-size: ${vault.config.bis-missing-thumbnail-recovery-batch-size}
+    enabled: ${vault.config.bis-thumbnail-enabled}
+    event-dispatch: ${vault.config.bis-thumbnail-event-dispatch}
+    concurrency: ${vault.config.bis-thumbnail-concurrency}
+    lease: ${vault.config.bis-thumbnail-lease}
+    poll-interval: ${vault.config.bis-thumbnail-poll-interval}
+    http-timeout: ${vault.config.bis-thumbnail-http-timeout}
+    signed-url-ttl: ${vault.config.bis-thumbnail-signed-url-ttl}
+    endpoint: ${vault.config.bis-thumbnail-endpoint}
+    signer: ${vault.config.bis-thumbnail-signer}
+    max-dimension: ${vault.config.bis-thumbnail-max-dimension}
+    quality: ${vault.config.bis-thumbnail-quality}
+    max-bytes: ${vault.config.bis-thumbnail-max-bytes}
+  deletion:
+    enabled: ${vault.config.bis-deletion-enabled}
+    avatar-event-dispatch: ${vault.config.bis-avatar-deletion-event-dispatch}
+    emoji-event-dispatch: ${vault.config.bis-emoji-deletion-event-dispatch}
+    server-icon-event-dispatch: ${vault.config.bis-server-icon-deletion-event-dispatch}
+    reconciliation-event-dispatch: ${vault.config.bis-reconciliation-event-dispatch}
+    concurrency: ${vault.config.bis-deletion-concurrency}
+    lease: ${vault.config.bis-deletion-lease}
+    listener-concurrency: ${vault.config.bis-deletion-listener-concurrency}
+  validation:
+    max-dimension: ${vault.config.bis-validation-max-dimension}
+    max-pixels: ${vault.config.bis-validation-max-pixels}
+    enabled: ${vault.config.bis-validation-enabled}
+    concurrency: ${vault.config.bis-validation-concurrency}
+    event-dispatch: ${vault.config.bis-validation-event-dispatch}
+    lease: ${vault.config.bis-validation-lease}
+    pending-bucket: ${vault.config.gcs-pending-bucket}
+    validated-bucket: ${vault.config.gcs-validated-bucket}
+    outbox-concurrency: ${vault.config.bis-outbox-concurrency}
+    outbox-lease: ${vault.config.bis-outbox-lease}
+    confirm-timeout: ${vault.config.bis-outbox-confirm-timeout}
+    outbox-event-dispatch: ${vault.config.bis-outbox-event-dispatch}
+  tasks:
+    enabled: ${vault.config.bis-tasks-enabled}
+  google:
+    storage:
+      enabled: ${vault.config.bis-storage-enabled}
+    pubsub:
+      enabled: ${vault.config.bis-pubsub-enabled}
+      subscription: ${vault.config.gcs-pubsub-subscription}
+      concurrency: ${vault.config.bis-pubsub-concurrency}
+      max-outstanding-bytes: ${vault.config.bis-pubsub-max-outstanding-bytes}
+      max-ack-extension: ${vault.config.bis-pubsub-max-ack-extension}
+
+server:
+  port: ${vault.config.port}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    org.hibernate.orm.jdbc.error: "OFF"
+    org.hibernate.orm.connections.pooling: WARN
+  structured:
+    format:
+      console: ecs
+    ecs:
+      service:
+        name: ${spring.application.name}
+        version: ${spring.application.version:unknown}
+        environment: ${vault.config.bis-environment}
+    json:
+      customizer: com.discordia.bis.configuration.logging.CloudLoggingJsonCustomizer
+      stacktrace:
+        max-length: 4096
+        max-throwable-depth: 20

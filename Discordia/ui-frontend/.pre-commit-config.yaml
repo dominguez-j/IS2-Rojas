@@ -1,0 +1,28 @@
+# Mismos chequeos rápidos que la CI, antes de cada commit. Instalar con:
+#   pipx install pre-commit && pre-commit install
+repos:
+  - repo: local
+    hooks:
+      - id: prettier
+        name: Prettier (formato)
+        entry: npx prettier --check
+        language: system
+        files: \.(ts|tsx|js|cjs|mjs)$
+      - id: eslint
+        name: ESLint
+        entry: npx eslint
+        language: system
+        files: \.(ts|tsx|js|cjs|mjs)$
+
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+        exclude: tsconfig.*\.json$
+      - id: check-added-large-files
+        args: ["--maxkb=5000"]
+      - id: detect-private-key

@@ -1,0 +1,1 @@
+ALTER TABLE message_upload_reservation DROP COLUMN download_revoked;

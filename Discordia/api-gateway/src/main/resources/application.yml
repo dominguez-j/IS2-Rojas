@@ -1,0 +1,408 @@
+logging:
+  level:
+    com.discordia.gateway: ${LOG_LEVEL:INFO}
+  structured:
+    format:
+      console: ecs
+    ecs:
+      service:
+        name: ${spring.application.name}
+        version: ${SERVICE_VERSION:unknown}
+        environment: ${ENVIRONMENT:local}
+    json:
+      customizer: com.discordia.gateway.logging.CloudLoggingJsonCustomizer
+      stacktrace:
+        max-length: 4096
+        max-throwable-depth: 20
+
+spring:
+  application:
+    name: discordia-gateway
+
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
+
+  data:
+    redis:
+      url: ${REDIS_URL}
+
+  rabbitmq:
+    addresses: ${RABBITMQ_URL}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: admin-users-read
+              uri: ${USERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/admin/users,/api/v1/admin/users/**
+                - Method=GET,HEAD
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: admin-users-write
+              uri: ${USERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/admin/users,/api/v1/admin/users/**
+                - Method=POST,PUT,PATCH,DELETE
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: admin-servers-read
+              uri: ${SERVERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/admin/servers,/api/v1/admin/servers/**
+                - Method=GET,HEAD
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: admin-servers-write
+              uri: ${SERVERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/admin/servers,/api/v1/admin/servers/**
+                - Method=POST,PUT,PATCH,DELETE
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: admin-messaging-read
+              uri: ${MESSAGING_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/admin/messages,/api/v1/admin/messages/**
+                - Method=GET,HEAD
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: users-openapi
+              uri: ${USERS_SERVICE_URI}
+              predicates:
+                - Path=/users/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            - id: users-read
+              uri: ${USERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/users,/api/v1/users/**
+                - Method=GET,HEAD
+              filters:
+                - RewritePath=/api/v1/users/?(?<segment>.*), /api/v1/users/$\{segment}
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: users-write
+              uri: ${USERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/users,/api/v1/users/**
+                - Method=POST,PUT,PATCH,DELETE
+              filters:
+                - RewritePath=/api/v1/users/?(?<segment>.*), /api/v1/users/$\{segment}
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: server-invitations-write
+              uri: ${SERVERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/servers/*/invitations,/api/v1/servers/*/invitations/**,/api/v1/servers/invitations/*/join
+                - Method=POST,DELETE
+              filters:
+                - RewritePath=/api/v1/servers/?(?<segment>.*), /api/v1/servers/$\{segment}
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 5
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: servers-read
+              uri: ${SERVERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/servers,/api/v1/servers/**
+                - Method=GET,HEAD
+              filters:
+                - RewritePath=/api/v1/servers/?(?<segment>.*), /api/v1/servers/$\{segment}
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: servers-write
+              uri: ${SERVERS_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/servers,/api/v1/servers/**
+                - Method=POST,PUT,PATCH,DELETE
+              filters:
+                - RewritePath=/api/v1/servers/?(?<segment>.*), /api/v1/servers/$\{segment}
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+            - id: servers-openapi
+              uri: ${SERVERS_SERVICE_URI}
+              predicates:
+                - Path=/servers/v3/api-docs/**
+              filters:
+                - StripPrefix=1
+
+            # WebSocket de mensajería: el filtro de WebSocket de Spring Cloud Gateway
+            # requiere el esquema ws/wss en la URI y mantiene el proxy toda la conexión.
+            # Sin RequestRateLimiter: la conexión es de larga duración.
+            - id: messaging-websocket
+              uri: ${MESSAGING_WS_URI}
+              predicates:
+                - Path=/api/v1/ws
+
+            - id: messaging-channels
+              uri: ${MESSAGING_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/channels,/api/v1/channels/**
+              filters:
+                - RewritePath=/api/v1/channels/?(?<segment>.*), /api/v1/channels/$\{segment}
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 5
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: messaging-conversations
+              uri: ${MESSAGING_SERVICE_URI}
+              predicates:
+                - Path=/api/v1/conversations,/api/v1/conversations/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+                    redis-rate-limiter.requestedTokens: 1
+
+            # FastAPI expone su spec en /openapi.json; la UI central la lee por acá.
+            - id: messaging-openapi
+              uri: ${MESSAGING_SERVICE_URI}
+              predicates:
+                - Path=/messaging/openapi.json
+              filters:
+                - StripPrefix=1
+
+            - id: bis
+              uri: ${BIS_SERVICE_URI:http://bis:8080}
+              predicates:
+                - Path=/api/v1/attachments,/api/v1/attachments/**
+              filters:
+                - BisCloudRunAuth
+
+            - id: notifications
+              uri: ${NOTIFICATIONS_SERVICE_URI:http://notifications-service:8080}
+              predicates:
+                - Path=/api/v1/notifications,/api/v1/notifications/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+                - NotificationsCloudRunAuth
+
+            - id: notifications-openapi
+              uri: ${NOTIFICATIONS_SERVICE_URI:http://notifications-service:8080}
+              predicates:
+                - Path=/notifications/openapi.json
+                - Method=GET
+              filters:
+                - StripPrefix=1
+                - NotificationsCloudRunAuth
+
+            # Webhook de Mercado Pago: público (sin JWT), lo autentica payments-service con la firma
+            # `x-signature`. Va antes de las rutas de puntos para que no le exijan token.
+            - id: payments-mercadopago-webhook
+              uri: ${PAYMENTS_SERVICE_URI:http://payments-service:8080}
+              predicates:
+                - Path=/api/v1/points/webhooks/mercadopago
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 10
+                    redis-rate-limiter.burstCapacity: 20
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: payments-points-read
+              uri: ${PAYMENTS_SERVICE_URI:http://payments-service:8080}
+              predicates:
+                - Path=/api/v1/points/**
+                - Method=GET,HEAD
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: payments-points-write
+              uri: ${PAYMENTS_SERVICE_URI:http://payments-service:8080}
+              predicates:
+                - Path=/api/v1/points/**
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 5
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: payments-openapi
+              uri: ${PAYMENTS_SERVICE_URI:http://payments-service:8080}
+              predicates:
+                - Path=/payments/openapi.json
+              filters:
+                - StripPrefix=1
+
+            # Lo llama LiveKit Cloud, sin JWT de usuario; voice-service valida la firma.
+            # Va antes de voice-write para que /api/v1/voice/** no la tome primero.
+            - id: voice-livekit-webhook
+              uri: ${VOICE_SERVICE_URI:http://voice-service:80}
+              predicates:
+                - Path=/api/v1/voice/livekit/webhook
+                - Method=POST
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@ipKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: voice-read
+              uri: ${VOICE_SERVICE_URI:http://voice-service:80}
+              predicates:
+                - Path=/api/v1/voice/**
+                - Method=GET,HEAD
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 30
+                    redis-rate-limiter.requestedTokens: 1
+
+            - id: voice-write
+              uri: ${VOICE_SERVICE_URI:http://voice-service:80}
+              predicates:
+                - Path=/api/v1/voice/**
+                - Method=POST,PUT,PATCH,DELETE
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    key-resolver: "#{@authenticatedUserKeyResolver}"
+                    rate-limiter: "#{@failClosedRedisRateLimiter}"
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    redis-rate-limiter.requestedTokens: 1
+
+sessions:
+  exchange: ${SESSIONS_EXCHANGE:notifications.commands}
+  revoke-queue: ${SESSION_REVOCATION_QUEUE:gateway.auth.sessions.revoke.v2}
+  revoke-routing-key: ${SESSION_REVOCATION_ROUTING_KEY:auth.sessions.revoke.v2}
+
+server:
+  port: ${PORT:80}
+  forward-headers-strategy: framework
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway
+  endpoint:
+    gateway:
+      access: read-only
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  group-configs:
+    - group: v1
+      paths-to-match:
+        - /api/v1/**
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+    urls:
+      - name: Users V1
+        url: /users/v3/api-docs/v1
+      - name: Servers V1
+        url: /servers/v3/api-docs/v1
+      - name: Messaging V1
+        url: /messaging/openapi.json
+      - name: Notifications V1
+        url: /notifications/openapi.json
+      - name: Payments V1
+        url: /payments/openapi.json
+      - name: Gateway V1
+        url: /v3/api-docs/v1

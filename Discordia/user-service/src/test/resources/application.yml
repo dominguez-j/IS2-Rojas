@@ -1,0 +1,64 @@
+spring:
+  data:
+    redis:
+      url: redis://localhost:6379
+  rabbitmq:
+    listener:
+      simple:
+        auto-startup: false
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;MODE=PostgreSQL
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+
+  flyway:
+    enabled: false
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+
+password-recovery:
+  ttl: PT10M
+  frontend-url: https://discordia.test/password-recovery
+  rate-limit-window: PT1H
+  max-requests-per-window: 3
+
+outbox:
+  recovery-routing-key: notifications.password-recovery
+  session-routing-key: auth.sessions.revoke.v2
+
+two-factor:
+  # Clave de prueba (32 bytes en base64), solo para tests.
+  encryption-key: dGVzdC10d28tZmFjdG9yLWVuY3J5cHRpb24ta2V5ISE=
+  issuer: Discordia
+
+INTERNAL_IDENTITY_SECRET: test-internal-identity-secret-change-me-32bytes
+INTERNAL_SERVICE_SECRET: test-internal-service-secret-change-me-32bytes
+
+gcs:
+  pending-bucket: discordia-test-pending
+  validated-bucket: discordia-test-validated
+  signer-service-account: avatar-signer@discordia-test.iam.gserviceaccount.com
+
+avatar:
+  publication:
+    enabled: false
+  default-fallback-color: "#5865F2"
+  listener-enabled: false
+  thumbnail-enabled: true
+  confirmation-grace: PT24H
+  expiration-enabled: false
+  deletion-retry-enabled: false
+  deletion-retry-interval: PT24H
+
+springdoc:
+  group-configs:
+    - group: v1
+      paths-to-match:
+        - /api/v1/**

@@ -1,0 +1,18 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    // expo/types trae la augmentación de react-native-web (p. ej.
+    // PressableStateCallbackType.hovered). Sin esto el typecheck dependiera de
+    // expo-env.d.ts, que es generado y gitignoreado: en un clone nuevo sin
+    // haber corrido `expo start` fallaría con TS2339 en `hovered`.
+    "types": ["node", "jest", "expo/types"]
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".expo/types/**/*.ts",
+    "expo-env.d.ts"
+  ]
+}

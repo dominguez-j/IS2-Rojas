@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: discordia
+          POSTGRES_PASSWORD: discordia
+          POSTGRES_DB: discordia_messaging
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U discordia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@8d55fbecc275b1c35dbe060458839f8d30439ccf
+
+      - name: Configurar Python 3.13
+        run: uv python install 3.13
+
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Lint (Ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Tests + cobertura (mínimo 70%)
+        env:
+          DATABASE_URL: postgresql+asyncpg://discordia:discordia@localhost:5432/discordia_messaging
+        run: |
+          uv run pytest --cov=app --cov-report=term-missing
+          uv run coverage report --fail-under=70
+
+      - name: Build de imagen Docker
+        run: docker build -t discordia-messaging-service:${{ github.sha }} .
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Semgrep SAST
+        uses: docker://semgrep/semgrep
+        with:
+          args: semgrep scan --config p/ci --metrics=off --error --timeout 180
+
+  contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: discordia
+          POSTGRES_PASSWORD: discordia
+          POSTGRES_DB: discordia_messaging
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U discordia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      rabbitmq:
+        image: rabbitmq:4-alpine
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@8d55fbecc275b1c35dbe060458839f8d30439ccf
+
+      - name: Configurar Python 3.13
+        run: uv python install 3.13
+
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Verificar que el spec versionado esté sincronizado
+        run: |
+          make openapi
+          git diff --exit-code docs/openapi/openapi.json
+
+      - name: Detectar breaking changes contra main (oasdiff)
+        run: |
+          if git cat-file -e origin/main:docs/openapi/openapi.json 2>/dev/null; then
+            cp docs/openapi/openapi.json "$RUNNER_TEMP/openapi.json"
+            git show origin/main:docs/openapi/openapi.json > "$RUNNER_TEMP/openapi-main.json"
+            docker run --rm -t -v "$RUNNER_TEMP:/specs:ro" tufin/oasdiff:latest \
+              breaking /specs/openapi-main.json /specs/openapi.json
+          else
+            echo "No hay especificación base en origin/main; se omite la comparación."
+          fi
+
+      - name: Levantar el servicio
+        env:
+          DATABASE_URL: postgresql+asyncpg://discordia:discordia@localhost:5432/discordia_messaging
+          RABBITMQ_URL: amqp://guest:guest@localhost:5672/
+          DISCORDIA_JWT_SECRET: ci-messaging-jwt-secret-32-bytes-ok
+          JWT_ISSUER: https://gateway.discordia.local
+          SERVER_SERVICE_URI: http://localhost:8083
+          INTERNAL_SERVICE_SECRET: ci-internal-service-secret-32-bytes
+        run: |
+          nohup uv run uvicorn app.main:app --app-dir src --host 0.0.0.0 --port 8080 \
+            >"$RUNNER_TEMP/app.log" 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/internal/readyz >/dev/null 2>&1; then
+              echo "Servicio listo en el intento $attempt"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "El servicio no quedó listo:" >&2
+          cat "$RUNNER_TEMP/app.log" >&2
+          exit 1
+
+      - name: Schemathesis (contrato sobre el servicio en ejecución)
+        run: |
+          docker run --rm --network host -v "$PWD:/work" -w /work \
+            schemathesis/schemathesis:stable \
+            run docs/openapi/openapi.json \
+            --url http://localhost:8080 \
+            --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance \
+            --max-examples 50

@@ -1,0 +1,49 @@
+{
+  "cli": {
+    "version": ">= 13.0.0",
+    "appVersionSource": "local"
+  },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-gateway.redmushroom-aeb6bfc7.brazilsouth.azurecontainerapps.io",
+        "EXPO_PUBLIC_ENVIRONMENT": "development",
+        "EXPO_PUBLIC_WEB_URL": "https://discordorbs.vercel.app",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "404342316712-s3ffviidjcq83nsl04hhe78nae3p1i79.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "404342316712-83frv6ni0gbunapljgf8q0dt1b0sv9bm.apps.googleusercontent.com"
+      }
+    },
+    "apk": {
+      "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-gateway.redmushroom-aeb6bfc7.brazilsouth.azurecontainerapps.io",
+        "EXPO_PUBLIC_ENVIRONMENT": "production",
+        "EXPO_PUBLIC_WEB_URL": "https://discordorbs.vercel.app",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "404342316712-s3ffviidjcq83nsl04hhe78nae3p1i79.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "404342316712-83frv6ni0gbunapljgf8q0dt1b0sv9bm.apps.googleusercontent.com"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-gateway.redmushroom-aeb6bfc7.brazilsouth.azurecontainerapps.io",
+        "EXPO_PUBLIC_ENVIRONMENT": "production",
+        "EXPO_PUBLIC_WEB_URL": "https://discordorbs.vercel.app",
+        "EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID": "404342316712-s3ffviidjcq83nsl04hhe78nae3p1i79.apps.googleusercontent.com",
+        "EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID": "404342316712-83frv6ni0gbunapljgf8q0dt1b0sv9bm.apps.googleusercontent.com"
+      },
+      "android": {
+        "buildType": "app-bundle"
+      }
+    }
+  },
+  "submit": {
+    "production": {}
+  }
+}

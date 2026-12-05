@@ -1,0 +1,5 @@
+ALTER TABLE email_deliveries
+    ADD COLUMN IF NOT EXISTS lease_until TIMESTAMP WITH TIME ZONE;
+
+ALTER TABLE email_deliveries
+    ADD COLUMN IF NOT EXISTS retry_after TIMESTAMP WITH TIME ZONE;

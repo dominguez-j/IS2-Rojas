@@ -1,0 +1,100 @@
+{
+  "replicas": 2,
+  "fase_s": 30,
+  "intervalo_s": 5,
+  "fases": [
+    {
+      "usuarios": 50,
+      "por_canal": 5,
+      "conexion": {
+        "count": 50,
+        "med": 6,
+        "p(95)": 9.649999999999991,
+        "p(99)": 24.74999999999995,
+        "max": 37
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "max": 61,
+        "count": 286,
+        "med": 9,
+        "p(95)": 22,
+        "p(99)": 39.44999999999993
+      },
+      "entrega": {
+        "med": 9,
+        "p(95)": 21,
+        "p(99)": 42.519999999999754,
+        "max": 62,
+        "count": 1117
+      },
+      "enviados": 286,
+      "confirmados": 286,
+      "rechazados": 0,
+      "entregas": 1117,
+      "cortadas": 0
+    },
+    {
+      "usuarios": 100,
+      "por_canal": 10,
+      "conexion": {
+        "max": 52,
+        "count": 100,
+        "med": 5,
+        "p(95)": 9.049999999999997,
+        "p(99)": 24.280000000000143
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "count": 571,
+        "med": 7,
+        "p(95)": 11,
+        "p(99)": 17,
+        "max": 38
+      },
+      "entrega": {
+        "max": 40,
+        "count": 5072,
+        "med": 7,
+        "p(95)": 12.449999999999818,
+        "p(99)": 18
+      },
+      "enviados": 571,
+      "confirmados": 571,
+      "rechazados": 0,
+      "entregas": 5072,
+      "cortadas": 0
+    },
+    {
+      "usuarios": 500,
+      "por_canal": 10,
+      "conexion": {
+        "p(95)": 898.4499999999978,
+        "p(99)": 4049.5999999999995,
+        "max": 4183,
+        "count": 500,
+        "med": 14
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "med": 11,
+        "p(95)": 1842.7999999999993,
+        "p(99)": 3276.62,
+        "max": 4297,
+        "count": 2839
+      },
+      "entrega": {
+        "max": 5195,
+        "count": 25400,
+        "med": 13,
+        "p(95)": 2456,
+        "p(99)": 3868
+      },
+      "enviados": 2839,
+      "confirmados": 2839,
+      "rechazados": 0,
+      "entregas": 25400,
+      "cortadas": 0
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.discordiamobile",
+      "sha256_cert_fingerprints": [
+        "E8:17:93:85:DD:79:7C:38:2D:22:52:BF:C4:09:5D:78:FF:8F:A1:4B:9F:F8:CC:55:9B:95:4E:ED:D3:68:33:89",
+        "FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C"
+      ]
+    }
+  }
+]

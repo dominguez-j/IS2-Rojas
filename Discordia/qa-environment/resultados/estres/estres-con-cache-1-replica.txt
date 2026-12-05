@@ -1,0 +1,44 @@
+
+=== Stress: navegación en escalones 50 -> 100 -> 200 -> 300 -> 400 usuarios + 30 chateando ===
+
+Qué                                        mediana       p95       p99       max cantidad
+WS: mensaje enviado -> ack                  740 ms   18.82 s   22.40 s   25.79 s     1561
+WS: mensaje enviado -> le llega a otro      847 ms   18.81 s   22.34 s   25.98 s     4135
+WS: conexión -> ready                       287 ms   12.20 s   12.68 s   12.70 s      150
+GET /channels/read-states?serverId=         2.24 s    6.05 s    6.64 s    8.28 s     3031
+GET /channels/{id}/messages                 2.15 s    5.87 s    6.55 s    7.30 s     2938
+GET /conversations                          1.48 s    5.24 s    5.72 s    6.47 s     2860
+GET /servers/{id}/members                    18 ms    123 ms    1.05 s    1.60 s     3090
+GET /servers/{id}/channels                   10 ms     86 ms    286 ms    466 ms     3307
+GET /servers/{id}/channels/grouped           11 ms     67 ms    185 ms    433 ms     3091
+GET /servers/                                 7 ms     57 ms    295 ms    618 ms     3307
+GET /servers/{id}                             8 ms     42 ms    175 ms    398 ms     3091
+
+Pedidos HTTP con error: 0.07%  |  rechazados por rate limit (429): 0
+Mensajes de chat con error o sin ack: 0.19%
+Pedidos HTTP por segundo (promedio): 81.4
+time="2026-11-26T17:23:13Z" level=error msg="thresholds on metrics 'http_req_duration' were crossed; at least one has abortOnFail enabled, stopping test prematurely"
+
+Evolución por tramo de tiempo:
+ desde usuarios pedidos/s  p95 HTTP   p95 ack  errores
+   -9s       41       8.1    590 ms         -     0.0%
+    6s       79      34.7    105 ms    529 ms     0.0%
+   21s       80      49.9    194 ms    1.07 s     0.0%
+   36s       80      46.6    254 ms    914 ms     0.0%
+   51s       80      52.1    155 ms    141 ms     0.0%
+   66s       80      48.2    284 ms    984 ms     0.0%
+   81s      116      68.0    861 ms    1.56 s     0.0%
+   96s      130      85.9    807 ms    1.57 s     0.0%
+  111s      130      93.5    950 ms    2.14 s     0.0%
+  126s      130      87.3    1.07 s    1.44 s     0.0%
+  141s      130      84.5    1.52 s    2.17 s     0.0%
+  156s      178      94.6    1.57 s    2.00 s     0.0%
+  171s      230     108.9    2.73 s    2.01 s     0.0%
+  186s      230      94.4    3.78 s         -     0.0%
+  201s      230     103.4    3.19 s         -     0.0%
+  216s      230      88.3    3.97 s   22.96 s     0.0%
+  231s      253     103.7    3.61 s    6.10 s     0.0%
+  246s      328     106.9    4.87 s         -     0.1%
+  261s      330      96.9    5.95 s   22.37 s     0.6%
+  276s      330     103.7    5.75 s   19.53 s     0.0%
+  291s      330      87.8    6.38 s    1.25 s     0.5%

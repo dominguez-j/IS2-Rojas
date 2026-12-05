@@ -1,0 +1,6 @@
+# Artefactos de build y dependencias
+target/
+*.class
+
+# Tooling
+.semgrepignore

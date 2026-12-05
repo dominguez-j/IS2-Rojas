@@ -1,0 +1,63 @@
+asyncapi: 3.0.0
+info:
+  title: Discordia · Inicio de timbrado para notificaciones push
+  version: 1.0.0
+  description: Evento de Voice Service para Notifications Service.
+channels:
+  incomingCallRinging:
+    address: voice.push.call-ringing.v1
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: voice.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      callRinging:
+        contentType: application/json
+        payload:
+          type: object
+          additionalProperties: false
+          required: [eventId, source, type, version, payload]
+          properties:
+            eventId:
+              type: string
+              format: uuid
+              description: Igual a callId y estable al volver a publicar el inicio.
+            source:
+              const: voice
+            type:
+              const: call-ringing
+            version:
+              const: 1
+            payload:
+              type: object
+              additionalProperties: false
+              required: [callId, caller, recipient, video, occurredAt, expiresAt]
+              properties:
+                callId:
+                  type: string
+                  format: uuid
+                caller:
+                  type: string
+                recipient:
+                  type: string
+                video:
+                  type: boolean
+                occurredAt:
+                  type: string
+                  format: date-time
+                expiresAt:
+                  type: string
+                  format: date-time
+                  description: Fin de la ventana de timbrado calculado por Voice Service.
+operations:
+  receiveIncomingCallRinging:
+    action: receive
+    channel:
+      $ref: '#/channels/incomingCallRinging'
+    messages:
+      - $ref: '#/channels/incomingCallRinging/messages/callRinging'

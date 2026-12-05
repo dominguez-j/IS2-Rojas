@@ -1,0 +1,214 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, chore/deploy-azure]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Spotless
+        run: ./mvnw spotless:check
+
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: discordia
+          POSTGRES_PASSWORD: discordia
+          POSTGRES_DB: discordia_server
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U discordia"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Tests + cobertura (JaCoCo, mínimo 70%)
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/discordia_server
+          DB_USER: discordia
+          DB_PASSWORD: discordia
+          SS_TEST_PUSH_JDBC_URL: jdbc:postgresql://localhost:5432/discordia_server
+        run: ./mvnw test
+
+      - name: Build de imagen Docker
+        run: docker build -t discordia-server-service:${{ github.sha }} .
+
+  contract:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: discordia
+          POSTGRES_PASSWORD: discordia
+          POSTGRES_DB: discordia_server
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U discordia -d discordia_server"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      # Server valida que la sesión del token no esté revocada en Redis y falla cerrado sin él.
+      redis:
+        image: redis:7.4-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Configurar JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: maven
+
+      - name: Exportar especificación OpenAPI
+        run: >-
+          ./mvnw -q -Djacoco.skip=true
+          -Dtest=OpenApiSpecificationExportIntegrationTest
+          -Dopenapi.output=target/openapi.json test
+
+      - name: Verificar que la especificación versionada esté sincronizada
+        run: |
+          docker run --rm -t \
+            -v "$PWD/docs/openapi:/base:ro" \
+            -v "$PWD/target:/revision:ro" \
+            tufin/oasdiff:latest \
+            diff /base/openapi.json /revision/openapi.json -f text -o
+
+      - name: Detectar breaking changes contra main (oasdiff)
+        run: |
+          if git cat-file -e origin/main:docs/openapi/openapi.json 2>/dev/null; then
+            git show origin/main:docs/openapi/openapi.json > target/openapi-main.json
+            docker run --rm -t \
+              -v "$PWD/target:/specs:ro" \
+              tufin/oasdiff:latest \
+              breaking /specs/openapi-main.json /specs/openapi.json
+          else
+            echo "No hay especificación base en main; se omite la comparación de breaking changes."
+          fi
+
+      - name: Levantar el servicio y ejecutar Schemathesis
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/discordia_server
+          DB_USER: discordia
+          DB_PASSWORD: discordia
+          PORT: "8080"
+          DISCORDIA_JWT_SECRET: ci-server-jwt-secret-32-bytes-okay
+          INTERNAL_SERVICE_SECRET: ci-internal-service-secret-32-bytes-okay
+        run: |
+          ./mvnw -q spring-boot:run > app.log 2>&1 &
+          app_pid=$!
+          trap 'kill "$app_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 60); do
+            if curl -fsS http://localhost:8080/v3/api-docs/v1 > /dev/null; then
+              break
+            fi
+            if [ "$attempt" -eq 60 ]; then
+              echo "El servicio no respondió a tiempo"
+              cat app.log
+              exit 1
+            fi
+            sleep 3
+          done
+          schemathesis_token=$(python3 - <<'PY'
+          import base64
+          import hashlib
+          import hmac
+          import json
+          import os
+          import time
+          import uuid
+
+          secret = os.environ["DISCORDIA_JWT_SECRET"].encode()
+          issuer = os.environ.get("JWT_ISSUER", "https://gateway.discordia.local")
+
+
+          def encode(data):
+              return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+
+          header = encode(
+              json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode()
+          )
+          now = int(time.time())
+          payload = encode(
+              json.dumps(
+                  {
+                      "sub": "schemathesis",
+                      # SessionRevocationValidator exige el id de sesión.
+                      "sid": str(uuid.uuid4()),
+                      "roles": ["STAFF"],
+                      "iss": issuer,
+                      "iat": now,
+                      "exp": now + 3600,
+                  },
+                  separators=(",", ":"),
+              ).encode()
+          )
+          signing_input = header + b"." + payload
+          signature = encode(hmac.new(secret, signing_input, hashlib.sha256).digest())
+          print((signing_input + b"." + signature).decode())
+          PY
+          )
+          # Sin esto un token rechazado deja a Schemathesis probando solo respuestas 401.
+          if ! curl -fsS -o /dev/null -H "Authorization: Bearer $schemathesis_token" \
+            http://localhost:8080/api/v1/servers/; then
+            echo "El servicio rechazó el token de Schemathesis"
+            tail -n 50 app.log
+            exit 1
+          fi
+          docker run --rm --network host \
+            --user "$(id -u):$(id -g)" \
+            -v "$PWD:/work" -w /work \
+            schemathesis/schemathesis:stable \
+            --config-file schemathesis.toml \
+            run target/openapi.json \
+            --url http://localhost:8080 \
+            -H "Authorization: Bearer $schemathesis_token" \
+            --checks not_a_server_error,status_code_conformance,content_type_conformance,response_schema_conformance \
+            --max-examples 50
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Semgrep SAST
+        uses: docker://semgrep/semgrep
+        with:
+          args: semgrep scan --config p/ci --metrics=off --error --timeout 180

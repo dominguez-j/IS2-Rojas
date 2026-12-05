@@ -1,0 +1,13 @@
+# Entornos virtuales y dependencias
+.venv/
+__pycache__/
+*.pyc
+
+# Caches y reportes de herramientas
+.pytest_cache/
+.ruff_cache/
+dist/
+*.egg-info/
+
+# Tooling
+.semgrepignore

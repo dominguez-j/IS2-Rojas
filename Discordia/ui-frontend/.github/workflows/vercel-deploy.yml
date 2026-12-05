@@ -1,0 +1,92 @@
+name: Deploy web to Vercel
+
+on:
+  # Se publica solo cuando se mergea un PR a chore/migracion-vercel (no con cada push).
+  # main sigue siendo el camino de vuelta atrás. workflow_dispatch queda para relanzar a mano.
+  pull_request:
+    types: [closed]
+    branches:
+      - chore/migracion-vercel
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-${{ github.event.pull_request.base.ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    # PR cerrado sin merge: no se publica nada.
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    env:
+      EXPO_PUBLIC_API_URL: ${{ vars.API_GATEWAY_URL }}
+      EXPO_PUBLIC_ENVIRONMENT: production
+      EXPO_PUBLIC_PUSH_MUTES_ENABLED: ${{ vars.EXPO_PUBLIC_PUSH_MUTES_ENABLED || 'true' }}
+      EXPO_PUBLIC_ACCOUNT_SWITCHER_ENABLED: ${{ vars.EXPO_PUBLIC_ACCOUNT_SWITCHER_ENABLED || 'true' }}
+      EXPO_PUBLIC_ACCOUNT_PUSH_ENABLED: ${{ vars.EXPO_PUBLIC_ACCOUNT_PUSH_ENABLED || 'true' }}
+      EXPO_PUBLIC_WEB_PUSH_ENABLED: ${{ vars.EXPO_PUBLIC_WEB_PUSH_ENABLED || 'true' }}
+      EXPO_PUBLIC_WEB_PUSH_VAPID_PUBLIC_KEY: ${{ vars.WEB_PUSH_VAPID_PUBLIC_KEY }}
+      EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID: 404342316712-b0mqctb2c4eeud07ft6nfiafoq36k7j2.apps.googleusercontent.com
+      # /auth/* se pide al mismo origen (Vercel lo reenvía al gateway, ver vercel.json)
+      # para que la cookie HttpOnly del refresh token sea first-party.
+      EXPO_PUBLIC_AUTH_URL: /
+      VERCEL_PROJECT_NAME: discordorbs
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          # Commit del merge en la rama destino (en un PR cerrado no existe refs/pull/N/merge).
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static web
+        run: npm run build:static
+
+      # El proyecto de Vercel no se conecta a GitHub (el plan Hobby no admite repos de
+      # organizaciones): se crea por API la primera vez y la CLI publica el dist ya generado.
+      # Se exportan sus IDs para que la CLI no pida `vercel link`.
+      - name: Preparar el proyecto de Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          api() { curl -fsS -H "Authorization: Bearer $VERCEL_TOKEN" "$@"; }
+          if ! project=$(api "https://api.vercel.com/v9/projects/$VERCEL_PROJECT_NAME" 2>/dev/null); then
+            echo "Creando el proyecto $VERCEL_PROJECT_NAME"
+            project=$(api -X POST -H "Content-Type: application/json" \
+              -d "{\"name\":\"$VERCEL_PROJECT_NAME\",\"framework\":null}" \
+              https://api.vercel.com/v11/projects)
+          fi
+          echo "VERCEL_ORG_ID=$(jq -r .accountId <<<"$project")" >> "$GITHUB_ENV"
+          echo "VERCEL_PROJECT_ID=$(jq -r .id <<<"$project")" >> "$GITHUB_ENV"
+
+      # Se publica una copia del dist fuera del repo: así la CLI no adjunta los datos de Git
+      # (autor del commit), que en el plan Hobby hacen que Vercel rechace los commits de
+      # quien no es dueño de la cuenta. El commit queda igual registrado como metadato.
+      # vercel.json (reenvío del login e invitaciones) tiene que estar en la raíz de lo que
+      # se publica, por eso se copia junto al dist.
+      - name: Deploy to Vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          DEPLOY_COMMIT: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          DEPLOY_BRANCH: ${{ github.event.pull_request.base.ref || github.ref_name }}
+        run: |
+          site="$RUNNER_TEMP/site"
+          cp -r apps/client/dist "$site"
+          cp vercel.json "$site/vercel.json"
+          cd "$site"
+          npx vercel@65.12.1 deploy --prod --yes --token "$VERCEL_TOKEN" \
+            --meta commit="$DEPLOY_COMMIT" --meta branch="$DEPLOY_BRANCH"

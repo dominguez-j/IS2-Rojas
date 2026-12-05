@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: discordia-voice-service
+
+  data:
+    redis:
+      url: ${REDIS_URL:redis://localhost:6379}
+
+  # LavinMQ. Solo se conecta si VOICE_EVENTS_ENABLED=true (la conexión es perezosa).
+  rabbitmq:
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
+    publisher-confirm-type: simple
+
+server:
+  port: ${PORT:80}
+
+servers-service:
+  uri: ${SERVERS_SERVICE_URI:http://servers-service:80}
+
+messaging-service:
+  uri: ${MESSAGING_SERVICE_URI:http://messaging-service:80}
+
+users-service:
+  uri: ${USERS_SERVICE_URI:http://users-service:80}
+
+internal-service:
+  # Debe coincidir con INTERNAL_SERVICE_SECRET de User Service.
+  secret: ${INTERNAL_SERVICE_SECRET:dev-internal-service-secret-change-me-32b}
+
+# Avisos para messaging-service (ADR-015): cambios de llamadas privadas (frame call-refresh a los
+# dos participantes) y de participantes de canales de voz, que informa el webhook de LiveKit.
+# Apagado, el servicio funciona igual y el front se pone al día con su sondeo lento.
+voice:
+  events:
+    enabled: ${VOICE_EVENTS_ENABLED:false}
+    exchange: ${VOICE_EVENTS_EXCHANGE:voice.events}
+    call-push-enabled: ${VOICE_CALL_PUSH_ENABLED:false}
+
+livekit:
+  url: ${LIVEKIT_URL:ws://localhost:7880}
+  api-key: ${LIVEKIT_API_KEY:devkey}
+  api-secret: ${LIVEKIT_API_SECRET:secret}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

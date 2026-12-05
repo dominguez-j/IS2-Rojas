@@ -1,0 +1,16 @@
+# Configuración de Schemathesis para el job `contract` de CI.
+#
+# Estas operaciones dependen de servicios externos que CI no levanta: GCS para firmar las URLs de
+# emojis e íconos, y Loki para el registro de auditoría. Sin ellos responden el 503 documentado,
+# que es el comportamiento correcto, así que se acepta solo en estas operaciones. Cualquier otro
+# 5xx sigue fallando.
+[[operations]]
+include-name = [
+  "POST /api/v1/servers/{serverId}/emojis",
+  "GET /api/v1/servers/{serverId}/emojis",
+  "POST /api/v1/servers/{serverId}/icon/uploads",
+  "GET /api/v1/servers/{serverId}/icon",
+  "GET /api/v1/servers/icons",
+  "GET /api/v1/servers/{serverId}/audit-log",
+]
+checks.not_a_server_error.expected-statuses = ["2xx", "3xx", "4xx", "503"]

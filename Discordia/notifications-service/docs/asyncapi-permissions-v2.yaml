@@ -1,0 +1,406 @@
+asyncapi: 3.0.0
+info:
+  title: Discordia · Permisos para notificaciones
+  version: 2.0.0
+  description: Contrato de Notifications Service para su integración con Servers Service.
+channels:
+  allocate:
+    address: server.permissions.generation-allocate.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: server.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/Allocation'
+  activate:
+    address: server.permissions.generation-activate.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: server.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/Activation'
+  queryGeneration:
+    address: server.permissions.generation-query.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: server.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/GenerationQuery'
+  generationResult:
+    address: notifications.permissions.generation-response.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: request-to.server
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/GenerationResult'
+  authorizationChanged:
+    address: server.authorization.changed.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: server.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/AuthorizationChanged'
+  authorizationResult:
+    address: notifications.permissions.result.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: request-to.server
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/AuthorizationResult'
+  readersRequest:
+    address: server.channel.readers.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: request-to.server
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/ReadersRequest'
+  readersResponse:
+    address: server.channel.readers-response.notifications.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: server.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/ReadersResponse'
+  membershipRequest:
+    address: server.membership.user-servers.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: request-to.server
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/MembershipRequest'
+  membershipResponse:
+    address: server.membership.user-servers-response.v2
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: server.events
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      message:
+        contentType: application/json
+        payload:
+          $ref: '#/components/schemas/MembershipResponse'
+operations:
+  allocate:
+    action: receive
+    channel:
+      $ref: '#/channels/allocate'
+    messages:
+      - $ref: '#/channels/allocate/messages/message'
+  activate:
+    action: receive
+    channel:
+      $ref: '#/channels/activate'
+    messages:
+      - $ref: '#/channels/activate/messages/message'
+  queryGeneration:
+    action: receive
+    channel:
+      $ref: '#/channels/queryGeneration'
+    messages:
+      - $ref: '#/channels/queryGeneration/messages/message'
+  generationResult:
+    action: send
+    channel:
+      $ref: '#/channels/generationResult'
+    messages:
+      - $ref: '#/channels/generationResult/messages/message'
+  authorizationChanged:
+    action: receive
+    channel:
+      $ref: '#/channels/authorizationChanged'
+    messages:
+      - $ref: '#/channels/authorizationChanged/messages/message'
+  authorizationResult:
+    action: send
+    channel:
+      $ref: '#/channels/authorizationResult'
+    messages:
+      - $ref: '#/channels/authorizationResult/messages/message'
+  readersRequest:
+    action: send
+    channel:
+      $ref: '#/channels/readersRequest'
+    messages:
+      - $ref: '#/channels/readersRequest/messages/message'
+  readersResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/readersResponse'
+    messages:
+      - $ref: '#/channels/readersResponse/messages/message'
+  membershipRequest:
+    action: send
+    channel:
+      $ref: '#/channels/membershipRequest'
+    messages:
+      - $ref: '#/channels/membershipRequest/messages/message'
+  membershipResponse:
+    action: receive
+    channel:
+      $ref: '#/channels/membershipResponse'
+    messages:
+      - $ref: '#/channels/membershipResponse/messages/message'
+components:
+  schemas:
+    Uuid: {type: string, format: uuid}
+    Generation: {type: integer, format: int64, minimum: 1, maximum: 9223372036854775807}
+    Revision: {type: integer, format: int64, minimum: 0, maximum: 9223372036854775807}
+    OperationKey: {type: string, minLength: 1, maxLength: 160}
+    Username: {type: string, minLength: 1, maxLength: 64}
+    ServerEnvelope:
+      type: object
+      required: [eventId, version, source, type]
+      properties:
+        eventId: {$ref: '#/components/schemas/Uuid'}
+        version: {const: 2}
+        source: {const: server}
+        type: {type: string}
+    NotificationsEnvelope:
+      type: object
+      required: [eventId, version, source, type]
+      properties:
+        eventId: {$ref: '#/components/schemas/Uuid'}
+        version: {const: 2}
+        source: {const: notifications}
+        type: {type: string}
+    Allocation:
+      allOf:
+        - {$ref: '#/components/schemas/ServerEnvelope'}
+        - type: object
+          required: [operationKey]
+          properties:
+            type: {const: server.permissions.generation-allocate}
+            operationKey: {$ref: '#/components/schemas/OperationKey'}
+    Activation:
+      allOf:
+        - {$ref: '#/components/schemas/ServerEnvelope'}
+        - type: object
+          required: [operationKey, generation]
+          properties:
+            type: {const: server.permissions.generation-activate}
+            operationKey: {$ref: '#/components/schemas/OperationKey'}
+            generation: {$ref: '#/components/schemas/Generation'}
+    GenerationQuery:
+      allOf:
+        - {$ref: '#/components/schemas/ServerEnvelope'}
+        - type: object
+          properties:
+            type: {const: server.permissions.generation-query}
+    GenerationResult:
+      allOf:
+        - {$ref: '#/components/schemas/NotificationsEnvelope'}
+        - type: object
+          required: [correlationId, payload]
+          properties:
+            type: {const: notifications.permissions.generation-response}
+            correlationId: {$ref: '#/components/schemas/Uuid'}
+            payload:
+              type: object
+              required: [status, generation, adoptedGeneration]
+              properties:
+                status: {enum: [allocated, activated, current, unassigned, GENERACION_PASADA]}
+                generation: {$ref: '#/components/schemas/Generation'}
+                adoptedGeneration: {$ref: '#/components/schemas/Generation'}
+    AuthorizationChanged:
+      allOf:
+        - {$ref: '#/components/schemas/ServerEnvelope'}
+        - type: object
+          required: [generation, occurredAt, serverId, channelIds, usernames, reason, readerRevision, membershipRevisions]
+          properties:
+            type: {const: server.authorization.changed}
+            generation: {$ref: '#/components/schemas/Generation'}
+            occurredAt: {type: string, format: date-time}
+            serverId: {$ref: '#/components/schemas/Uuid'}
+            channelIds:
+              type: array
+              items: {$ref: '#/components/schemas/Uuid'}
+            usernames:
+              type: array
+              items: {$ref: '#/components/schemas/Username'}
+            reason: {type: string}
+            readerRevision: {$ref: '#/components/schemas/Revision'}
+            membershipRevisions:
+              type: object
+              additionalProperties: {$ref: '#/components/schemas/Revision'}
+    AuthorizationResult:
+      allOf:
+        - {$ref: '#/components/schemas/NotificationsEnvelope'}
+        - type: object
+          required: [correlationId, payload]
+          properties:
+            type: {const: notifications.permissions.result}
+            correlationId: {$ref: '#/components/schemas/Uuid'}
+            payload:
+              type: object
+              required: [status, generation, adoptedGeneration]
+              properties:
+                status: {enum: [applied, generation-inactive, GENERACION_PASADA]}
+                generation: {$ref: '#/components/schemas/Generation'}
+                adoptedGeneration: {$ref: '#/components/schemas/Generation'}
+    ReadersRequest:
+      allOf:
+        - {$ref: '#/components/schemas/NotificationsEnvelope'}
+        - type: object
+          required: [generation, payload]
+          properties:
+            type: {const: channel-readers-request}
+            generation: {$ref: '#/components/schemas/Generation'}
+            payload:
+              type: object
+              required: [serverId, channelId, cursor]
+              properties:
+                serverId: {$ref: '#/components/schemas/Uuid'}
+                channelId: {$ref: '#/components/schemas/Uuid'}
+                cursor: {type: [string, 'null'], maxLength: 22}
+    MembershipRequest:
+      allOf:
+        - {$ref: '#/components/schemas/NotificationsEnvelope'}
+        - type: object
+          required: [generation, payload]
+          properties:
+            type: {const: user-servers-membership-request}
+            generation: {$ref: '#/components/schemas/Generation'}
+            payload:
+              type: object
+              required: [username]
+              properties:
+                username: {$ref: '#/components/schemas/Username'}
+    SnapshotResponse:
+      allOf:
+        - {$ref: '#/components/schemas/ServerEnvelope'}
+        - type: object
+          required: [generation, revision, correlationId]
+          properties:
+            generation: {$ref: '#/components/schemas/Generation'}
+            revision: {$ref: '#/components/schemas/Revision'}
+            correlationId: {$ref: '#/components/schemas/Uuid'}
+    ReadersResponse:
+      allOf:
+        - {$ref: '#/components/schemas/SnapshotResponse'}
+        - type: object
+          required: [payload]
+          properties:
+            type: {const: channel-readers-response}
+            payload:
+              type: object
+              required: [serverId, channelId, status]
+              properties:
+                serverId: {$ref: '#/components/schemas/Uuid'}
+                channelId: {$ref: '#/components/schemas/Uuid'}
+                status: {enum: [resolved, failed, not_found]}
+                usernames:
+                  type: array
+                  maxItems: 100
+                  items: {$ref: '#/components/schemas/Username'}
+                nextCursor: {type: [string, 'null'], maxLength: 22}
+              oneOf:
+                - properties: {status: {const: resolved}}
+                  required: [usernames, nextCursor]
+                - properties: {status: {enum: [failed, not_found]}}
+    MembershipResponse:
+      allOf:
+        - {$ref: '#/components/schemas/SnapshotResponse'}
+        - type: object
+          required: [payload]
+          properties:
+            type: {const: user-servers-membership-response}
+            payload:
+              type: object
+              required: [username, status]
+              properties:
+                username: {$ref: '#/components/schemas/Username'}
+                status: {enum: [resolved, failed]}
+                errorCode: {const: membership_lookup_failed}
+                serverIds:
+                  type: array
+                  items: {$ref: '#/components/schemas/Uuid'}
+              oneOf:
+                - properties: {status: {const: resolved}}
+                  required: [serverIds]
+                - properties: {status: {const: failed}}
+                  required: [errorCode]

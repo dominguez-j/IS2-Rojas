@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main, chore/deploy-azure]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@8d55fbecc275b1c35dbe060458839f8d30439ccf
+
+      - name: Configurar Python 3.13
+        run: uv python install 3.13
+
+      - name: Instalar dependencias
+        run: uv sync --locked
+
+      - name: Lint (Ruff)
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+
+      - name: Tests + cobertura (mínimo 70%)
+        run: |
+          uv run pytest --cov=app --cov-report=term-missing
+          uv run coverage report --fail-under=70
+
+      - name: Verificar que el spec versionado esté sincronizado
+        run: |
+          make openapi
+          git diff --exit-code docs/openapi/openapi.json
+
+      - name: Build de imagen Docker
+        run: docker build -t discordia-payments-service:${{ github.sha }} .
+
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+
+      - name: Semgrep SAST
+        uses: docker://semgrep/semgrep
+        with:
+          args: semgrep scan --config p/ci --metrics=off --error --timeout 180

@@ -1,0 +1,47 @@
+asyncapi: 3.0.0
+info:
+  title: Discordia · Consulta interna de recibos de Expo
+  version: 1.0.0
+  description: Contrato interno producido y consumido por Notifications Service.
+channels:
+  checkReceipt:
+    address: expo.receipt.check.v1
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: notifications.expo.receipts
+          type: direct
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      check:
+        contentType: application/json
+        payload:
+          type: object
+          additionalProperties: false
+          required: [taskId, attempt]
+          properties:
+            taskId:
+              type: string
+              format: uuid
+              description: Identificador de la tarea durable en el entorno de NS.
+            attempt:
+              type: integer
+              minimum: 1
+              maximum: 5
+              description: Número del intento que la tarea puede reservar.
+operations:
+  publishCheck:
+    action: send
+    channel:
+      $ref: '#/channels/checkReceipt'
+    messages:
+      - $ref: '#/channels/checkReceipt/messages/check'
+  consumeCheck:
+    action: receive
+    channel:
+      $ref: '#/channels/checkReceipt'
+    messages:
+      - $ref: '#/channels/checkReceipt/messages/check'

@@ -1,0 +1,238 @@
+# Entorno QA local para pruebas de carga, stress y latencia.
+#
+# Compila cada servicio desde origin/main (worktrees en src/, ver qa.sh), así las pruebas no
+# dependen de la rama en la que esté cada repo. Cada contenedor tiene CPU y memoria fijas para que
+# los números no cambien según lo que esté haciendo la notebook; se ajustan con variables QA_*.
+# Los secretos son solo para este entorno local.
+name: discordia-qa
+
+x-jwt: &jwt
+  DISCORDIA_JWT_SECRET: qa-discordia-shared-jwt-secret-32-bytes
+  JWT_ISSUER: https://gateway.discordia.local
+  INTERNAL_IDENTITY_SECRET: qa-internal-identity-secret-de-32-bytes
+  RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
+  REDIS_URL: redis://redis:6379
+
+x-internal-service: &internal-service
+  INTERNAL_SERVICE_SECRET: qa-internal-service-secret-de-32-bytes
+
+# La JVM toma el límite de memoria del contenedor como techo del heap.
+x-java-env: &java-env
+  JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
+
+x-java-limits: &java-limits
+  cpus: ${QA_JAVA_CPUS:-1.0}
+  mem_limit: ${QA_JAVA_MEM:-768m}
+
+x-python-limits: &python-limits
+  cpus: ${QA_PYTHON_CPUS:-0.5}
+  mem_limit: ${QA_PYTHON_MEM:-512m}
+
+x-db-limits: &db-limits
+  cpus: ${QA_DB_CPUS:-0.5}
+  mem_limit: ${QA_DB_MEM:-512m}
+
+services:
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    cpus: 0.5
+    mem_limit: 256m
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    # Con varias réplicas de messaging cada mensaje pasa por RabbitMQ para llegar a las demás: con
+    # media CPU el broker pasaba a ser el límite y no se veía la mejora de agregar réplicas.
+    cpus: ${QA_RABBIT_CPUS:-1.5}
+    mem_limit: 512m
+    ports: ["15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  users-db:
+    image: postgres:18
+    restart: unless-stopped
+    <<: *db-limits
+    environment:
+      POSTGRES_USER: discordia_user
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: discordia
+    volumes: [users-db-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U discordia_user -d discordia"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  servers-db:
+    image: postgres:18
+    restart: unless-stopped
+    <<: *db-limits
+    environment:
+      POSTGRES_USER: discordia
+      POSTGRES_PASSWORD: "1234"
+      POSTGRES_DB: discordia_server
+    volumes: [servers-db-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U discordia -d discordia_server"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  messaging-db:
+    image: postgres:18
+    restart: unless-stopped
+    <<: *db-limits
+    environment:
+      POSTGRES_USER: discordia
+      POSTGRES_PASSWORD: discordia
+      POSTGRES_DB: discordia_messaging
+    volumes: [messaging-db-data:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U discordia -d discordia_messaging"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  users-service:
+    build: ./src/user-service
+    restart: on-failure
+    <<: *java-limits
+    environment:
+      <<: [*jwt, *internal-service, *java-env]
+      PORT: 80
+      DB_URL: jdbc:postgresql://users-db:5432/discordia
+      DB_USER: discordia_user
+      DB_PASSWORD: "1234"
+      PASSWORD_RECOVERY_FRONTEND_URL: http://localhost:8081/recover-password
+      GOOGLE_ALLOWED_CLIENT_IDS: ""
+      TWO_FACTOR_ENCRYPTION_KEY: cWEtdHdvLWZhY3Rvci1lbmNyeXB0aW9uLWtleS0zMiE=
+      # Sin GCS real en QA: avatares y miniaturas no funcionan.
+      GCS_PENDING_BUCKET: qa-pending-bucket
+      GCS_VALIDATED_BUCKET: qa-validated-bucket
+      GCS_SIGNER_SERVICE_ACCOUNT: qa-signer@discordia-qa.iam.gserviceaccount.com
+      AVATAR_LISTENER_ENABLED: "false"
+      AVATAR_EXPIRATION_ENABLED: "false"
+    depends_on:
+      users-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  servers-service:
+    build: ./src/server-service
+    restart: on-failure
+    <<: *java-limits
+    environment:
+      <<: [*jwt, *internal-service, *java-env]
+      PORT: 80
+      DB_URL: jdbc:postgresql://servers-db:5432/discordia_server
+      DB_USER: discordia
+      DB_PASSWORD: "1234"
+    depends_on:
+      servers-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+
+  messaging-service:
+    build: ./src/messaging-service
+    restart: on-failure
+    <<: *python-limits
+    # Messaging está pensado para varias instancias (ADR-011): cada una atiende sus WebSockets y
+    # RabbitMQ le reparte los eventos de los canales que tiene abiertos.
+    deploy:
+      replicas: ${QA_MESSAGING_REPLICAS:-1}
+    environment:
+      <<: [*jwt, *internal-service]
+      PORT: 8080
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql://discordia:discordia@messaging-db:5432/discordia_messaging
+      SERVER_SERVICE_URI: http://servers-service:80
+      # El exchange de push lo declara notifications-service, que no está en QA: sin esto cada
+      # mensaje espera 1 s a que falle la publicación y las latencias del chat salen infladas.
+      CHAT_PUSH_EVENTS_ENABLED: "false"
+      # La caché de permisos (ADR-016) viene apagada por defecto en messaging-service.
+      # `qa.sh cache` la prueba apagada y prendida; QA_CACHE=true la deja prendida para el resto.
+      CHANNEL_ACCESS_CACHE_ENABLED: ${QA_CACHE:-false}
+    depends_on:
+      messaging-db: {condition: service_healthy}
+      rabbitmq: {condition: service_healthy}
+      servers-service: {condition: service_started}
+
+  messaging-lb:
+    image: nginx:1.27-alpine
+    restart: on-failure
+    cpus: 0.5
+    mem_limit: 128m
+    volumes: [./config/messaging-lb.conf:/etc/nginx/nginx.conf:ro]
+    depends_on:
+      messaging-service: {condition: service_started}
+
+  gateway:
+    build: ./src/api-gateway-java
+    restart: on-failure
+    <<: *java-limits
+    environment:
+      <<: [*jwt, *java-env]
+      PORT: 8080
+      USERS_SERVICE_URI: http://users-service:80
+      SERVERS_SERVICE_URI: http://servers-service:80
+      USERS_IDENTITY_URI: http://users-service:80
+      MESSAGING_SERVICE_URI: http://messaging-lb:8080
+      MESSAGING_WS_URI: ws://messaging-lb:8080
+      JWT_ACCESS_TTL: PT15M
+      JWT_REFRESH_TTL: P30D
+      CORS_ALLOWED_ORIGINS: http://localhost:8081
+    depends_on:
+      redis: {condition: service_started}
+      rabbitmq: {condition: service_healthy}
+      users-service: {condition: service_started}
+      servers-service: {condition: service_started}
+      messaging-lb: {condition: service_started}
+    ports: ["8080:8080"]
+
+  # Monitoreo en vivo, solo con `bash qa.sh monitoreo` (perfil aparte para no sumar carga al resto).
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    profiles: [monitoreo]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.enable-remote-write-receiver
+      - --enable-feature=native-histograms
+      - --storage.tsdb.retention.time=2d
+    volumes: [./config/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
+    ports: ["9090:9090"]
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    profiles: [monitoreo]
+    privileged: true
+    devices: [/dev/kmsg]
+    command: [--docker_only=true, --housekeeping_interval=1s, --store_container_labels=true]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    profiles: [monitoreo]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      # Por defecto Grafana no deja refrescar más seguido que cada 5 s; para la demo en vivo, 1 s.
+      GF_DASHBOARDS_MIN_REFRESH_INTERVAL: 1s
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/qa.json
+    volumes:
+      - ./config/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./config/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports: ["3000:3000"]
+    depends_on: [prometheus]
+
+volumes:
+  users-db-data:
+  servers-db-data:
+  messaging-db-data:

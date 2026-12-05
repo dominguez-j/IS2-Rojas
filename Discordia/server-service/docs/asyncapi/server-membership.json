@@ -1,0 +1,302 @@
+{
+  "asyncapi": "3.0.0",
+  "info": {
+    "title": "Consulta de membresias desde Server Service",
+    "version": "1.0.0",
+    "description": "Consumo de solicitudes, consulta de membresias y publicacion de respuestas implementados en Server Service."
+  },
+  "defaultContentType": "application/json",
+  "channels": {
+    "membershipRequest": {
+      "address": "server.membership.user-servers.v1",
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "request-to.server",
+            "type": "topic",
+            "durable": true
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "messages": {
+        "UserServersMembershipRequest": {
+          "$ref": "#/components/messages/UserServersMembershipRequest"
+        }
+      }
+    },
+    "membershipResponse": {
+      "address": "server.membership.user-servers-response.v1",
+      "bindings": {
+        "amqp": {
+          "is": "routingKey",
+          "exchange": {
+            "name": "server.events",
+            "type": "topic",
+            "durable": true
+          },
+          "bindingVersion": "0.3.0"
+        }
+      },
+      "messages": {
+        "UserServersMembershipResponse": {
+          "$ref": "#/components/messages/UserServersMembershipResponse"
+        }
+      }
+    }
+  },
+  "operations": {
+    "receiveUserServersMembershipRequest": {
+      "action": "receive",
+      "channel": {
+        "$ref": "#/channels/membershipRequest"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/membershipRequest/messages/UserServersMembershipRequest"
+        }
+      ]
+    },
+    "sendUserServersMembershipResponse": {
+      "action": "send",
+      "channel": {
+        "$ref": "#/channels/membershipResponse"
+      },
+      "messages": [
+        {
+          "$ref": "#/channels/membershipResponse/messages/UserServersMembershipResponse"
+        }
+      ]
+    }
+  },
+  "components": {
+    "messages": {
+      "UserServersMembershipRequest": {
+        "payload": {
+          "$ref": "#/components/schemas/UserServersMembershipRequest"
+        }
+      },
+      "UserServersMembershipResponse": {
+        "payload": {
+          "$ref": "#/components/schemas/UserServersMembershipResponse"
+        }
+      }
+    },
+    "schemas": {
+      "JsonValue": {},
+      "MembershipRequestPayload": {
+        "properties": {
+          "username": {
+            "pattern": "^[a-z0-9._-]{3,22}$",
+            "title": "Username",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          }
+        },
+        "required": [
+          "username"
+        ],
+        "title": "MembershipRequestPayload",
+        "type": "object"
+      },
+      "UserServersMembershipRequest": {
+        "properties": {
+          "eventId": {
+            "format": "uuid",
+            "title": "Eventid",
+            "type": "string"
+          },
+          "source": {
+            "pattern": "^[a-z][a-z0-9-]*$",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "user-servers-membership-request",
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 1,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/MembershipRequestPayload"
+          }
+        },
+        "required": [
+          "eventId",
+          "source",
+          "type",
+          "version",
+          "payload"
+        ],
+        "title": "UserServersMembershipRequest",
+        "type": "object"
+      },
+      "MembershipFailed": {
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "pattern": "^[a-z0-9._-]{3,22}$",
+            "title": "Username",
+            "type": "string"
+          },
+          "status": {
+            "const": "failed",
+            "title": "Status",
+            "type": "string"
+          },
+          "errorCode": {
+            "const": "membership_lookup_failed",
+            "title": "Errorcode",
+            "type": "string"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          }
+        },
+        "required": [
+          "username",
+          "status",
+          "errorCode"
+        ],
+        "title": "MembershipFailed",
+        "type": "object"
+      },
+      "MembershipResolved": {
+        "additionalProperties": false,
+        "properties": {
+          "username": {
+            "pattern": "^[a-z0-9._-]{3,22}$",
+            "title": "Username",
+            "type": "string"
+          },
+          "status": {
+            "const": "resolved",
+            "title": "Status",
+            "type": "string"
+          },
+          "serverIds": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Serverids",
+            "type": "array",
+            "uniqueItems": true
+          },
+          "context": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/JsonValue"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Context"
+          }
+        },
+        "required": [
+          "username",
+          "status",
+          "serverIds"
+        ],
+        "title": "MembershipResolved",
+        "type": "object"
+      },
+      "UserServersMembershipResponse": {
+        "properties": {
+          "eventId": {
+            "format": "uuid",
+            "title": "Eventid",
+            "type": "string"
+          },
+          "source": {
+            "const": "server",
+            "title": "Source",
+            "type": "string"
+          },
+          "type": {
+            "const": "user-servers-membership-response",
+            "title": "Type",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 1,
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          },
+          "correlationId": {
+            "format": "uuid",
+            "title": "Correlationid",
+            "type": "string"
+          },
+          "payload": {
+            "discriminator": {
+              "mapping": {
+                "failed": "#/components/schemas/MembershipFailed",
+                "resolved": "#/components/schemas/MembershipResolved"
+              },
+              "propertyName": "status"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MembershipResolved"
+              },
+              {
+                "$ref": "#/components/schemas/MembershipFailed"
+              }
+            ],
+            "title": "Payload"
+          }
+        },
+        "required": [
+          "eventId",
+          "source",
+          "type",
+          "version",
+          "correlationId",
+          "payload"
+        ],
+        "title": "UserServersMembershipResponse",
+        "type": "object"
+      }
+    }
+  }
+}

@@ -1,0 +1,17 @@
+
+=== CON caché: primer mensaje vs siguientes ===
+
+Mensaje                                          mediana       p95       max
+Primer mensaje de cada usuario                    1.03 s    1.33 s    1.34 s
+Siguientes 5 seguidos                             129 ms    274 ms    366 ms
+Uno más, 35 s después (TTL vencido)                69 ms    135 ms    138 ms
+
+=== CON caché: cambio de permisos y envío inmediato (un mensaje cada 250 ms) ===
+
+Cambio                                                se aplica en  aceptados  se revierte en
+Sacarle el rol al miembro                                   1.16 s          4          835 ms
+Quitarle send_messages al rol                               1.18 s          4          827 ms
+Silenciar al miembro                                        932 ms          3          1.05 s
+Quitarle send_messages al rol en el canal                   846 ms          3          1.04 s
+
+"aceptados" = mensajes que entraron después de quitar el permiso, antes de que se aplicara.

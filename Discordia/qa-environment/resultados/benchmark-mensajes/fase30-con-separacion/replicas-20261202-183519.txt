@@ -1,0 +1,25 @@
+
+Mensajería según la cantidad de réplicas de messaging-service
+
+                               50 usuarios  100 usuarios  500 usuarios
+Conexiones cortadas
+  1 réplica                             0%            0%            0%
+  2 réplicas                            0%            0%            0%
+  3 réplicas                            0%            0%            0%
+Mensajes confirmados
+  1 réplica                           100%          100%          100%
+  2 réplicas                          100%          100%          100%
+  3 réplicas                          100%          100%          100%
+Ack: mediana
+  1 réplica                           9 ms          7 ms        2.64 s
+  2 réplicas                          9 ms          7 ms         11 ms
+  3 réplicas                          8 ms          8 ms          8 ms
+Ack: p95
+  1 réplica                          12 ms         12 ms        5.24 s
+  2 réplicas                         22 ms         11 ms        1.84 s
+  3 réplicas                         12 ms         11 ms        1.25 s
+Llega a otro: p95
+  1 réplica                          13 ms         13 ms        5.28 s
+  2 réplicas                         21 ms         12 ms        2.46 s
+  3 réplicas                         13 ms         12 ms        1.62 s
+

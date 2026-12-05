@@ -1,0 +1,555 @@
+{
+  "info": {
+    "name": "Discordia - F2 - Revocación de instalaciones push",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Prueba F2 por Gateway con dos sesiones de una cuenta de prueba sin 2FA. Usar Collection Runner manual, una iteración y Delay de 1000 ms. Configurar f2_gateway_url, f2_identifier y f2_password como variables locales de un entorno. Los JWT, tokens Expo sintéticos y ETags viven solo durante la ejecución. No envía correo ni push."
+  },
+  "protocolProfileBehavior": {
+    "followRedirects": false
+  },
+  "item": [
+    {
+      "name": "01. Login A",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "for (const side of ['a', 'b']) {",
+              "  const id = pm.variables.replaceIn('{{$guid}}');",
+              "  pm.variables.set('f2_id_' + side, id);",
+              "  pm.variables.set('f2_push_' + side, 'ExpoPushToken[prueba-f2-' + id + ']');",
+              "}",
+              "pm.variables.set('f2_attempts', 0);",
+              "pm.variables.set('f2_body', JSON.stringify({ identifier: pm.environment.get('f2_identifier'), password: pm.environment.get('f2_password') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Gateway responde al login\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "if (pm.response.code === 200) {",
+              "  const result = pm.response.json();",
+              "  const valid = typeof result.accessToken === 'string' && !!result.accessToken &&",
+              "    typeof result.refreshToken === 'string' && !!result.refreshToken;",
+              "  pm.test('Login devuelve ambos tokens; usar una cuenta de prueba sin desafío 2FA', () =>",
+              "    pm.expect(valid).to.be.true);",
+              "  const distinct = valid;",
+              "  if (distinct) {",
+              "    pm.variables.set('f2_access_a', result.accessToken);",
+              "    pm.variables.set('f2_refresh_a', result.refreshToken);",
+              "  } else pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Inicia una sesión de la misma cuenta en modo móvil. Los tokens se conservan solo durante el run."
+      }
+    },
+    {
+      "name": "02. Login B",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ identifier: pm.environment.get('f2_identifier'), password: pm.environment.get('f2_password') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Gateway responde al login\", () => pm.response.to.have.status(200));",
+              "if (pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "if (pm.response.code === 200) {",
+              "  const result = pm.response.json();",
+              "  const valid = typeof result.accessToken === 'string' && !!result.accessToken &&",
+              "    typeof result.refreshToken === 'string' && !!result.refreshToken;",
+              "  pm.test('Login devuelve ambos tokens; usar una cuenta de prueba sin desafío 2FA', () =>",
+              "    pm.expect(valid).to.be.true);",
+              "  const distinct = valid && result.accessToken !== pm.variables.get('f2_access_a') &&",
+              "    result.refreshToken !== pm.variables.get('f2_refresh_a');",
+              "  pm.test('B recibe tokens distintos a los de A', () => pm.expect(distinct).to.be.true);",
+              "  if (distinct) {",
+              "    pm.variables.set('f2_access_b', result.accessToken);",
+              "    pm.variables.set('f2_refresh_b', result.refreshToken);",
+              "  } else pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/auth/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Inicia una sesión de la misma cuenta en modo móvil. Los tokens se conservan solo durante el run."
+      }
+    },
+    {
+      "name": "03. Registrar instalación A",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ platform: 'android', token: pm.variables.get('f2_push_a') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"NS registra la instalación\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);",
+              "if (pm.response.code === 204) {",
+              "  const etag = pm.response.headers.get('ETag');",
+              "  const valid = /^\"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\"$/i.test(etag || '');",
+              "  pm.test('NS devuelve un ETag válido', () => pm.expect(valid).to.be.true);",
+              "  if (valid) pm.variables.set('f2_etag_a', etag);",
+              "  else pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{f2_access_a}}"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/notifications/installations/{{f2_id_a}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Envía un UUID nuevo y un token Expo sintético, sin If-Match."
+      }
+    },
+    {
+      "name": "04. Registrar instalación B",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ platform: 'android', token: pm.variables.get('f2_push_b') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"NS registra la instalación\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);",
+              "if (pm.response.code === 204) {",
+              "  const etag = pm.response.headers.get('ETag');",
+              "  const valid = /^\"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\"$/i.test(etag || '');",
+              "  pm.test('NS devuelve un ETag válido', () => pm.expect(valid).to.be.true);",
+              "  if (valid) pm.variables.set('f2_etag_b', etag);",
+              "  else pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{f2_access_b}}"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/notifications/installations/{{f2_id_b}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Envía un UUID nuevo y un token Expo sintético, sin If-Match."
+      }
+    },
+    {
+      "name": "05. Comprobar que el token de A está ocupado",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ platform: 'android', token: pm.variables.get('f2_push_a') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"El token de A pertenece a una instalación activa\", () => pm.response.to.have.status(409));",
+              "if (pm.response.code !== 409) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{f2_access_b}}"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{f2_etag_b}}"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/notifications/installations/{{f2_id_b}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Intenta cambiar B al token de A usando el ETag vigente de B. Estando A activa, NS debe rechazarlo."
+      }
+    },
+    {
+      "name": "06. Logout A",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ refreshToken: pm.variables.get('f2_refresh_a') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Gateway confirma el cierre de sesión\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/auth/logout",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Cierra únicamente la sesión A con su refresh token."
+      }
+    },
+    {
+      "name": "07. Comprobar que A perdió el acceso",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ platform: 'android', token: pm.variables.get('f2_push_a') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"El JWT de A ya no permite registrar la instalación\", () => pm.response.to.have.status(401));",
+              "if (pm.response.code !== 401) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{f2_access_a}}"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/notifications/installations/{{f2_id_a}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Repite el alta de A con su JWT revocado. El 401 verifica el rechazo HTTP; el siguiente paso comprueba el efecto asíncrono."
+      }
+    },
+    {
+      "name": "08. Comprobar que B puede usar el token liberado",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ platform: 'android', token: pm.variables.get('f2_push_a') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const attempts = Number(pm.variables.get('f2_attempts')) + 1;",
+              "pm.variables.set('f2_attempts', attempts);",
+              "if (pm.response.code === 409 && attempts < 10) {",
+              "  pm.execution.setNextRequest(pm.info.requestName);",
+              "} else {",
+              "  pm.test('B sigue activa y NS liberó el token de A', () => pm.response.to.have.status(204));",
+              "  if (pm.response.code === 204) {",
+              "    const previous = pm.variables.get('f2_etag_b');",
+              "    const etag = pm.response.headers.get('ETag');",
+              "    const changed = /^\"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\"$/i.test(etag || '') && etag !== previous;",
+              "    pm.test('La rotación devuelve una nueva versión de B', () => pm.expect(changed).to.be.true);",
+              "    if (changed) pm.variables.set('f2_etag_b', etag);",
+              "    else pm.execution.setNextRequest(null);",
+              "  } else if (pm.response.code !== 409) pm.execution.setNextRequest(null);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{f2_access_b}}"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{f2_etag_b}}"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/notifications/installations/{{f2_id_b}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Reintenta solo mientras NS devuelva 409, hasta diez intentos. Configurar Delay = 1000 ms en Collection Runner."
+      }
+    },
+    {
+      "name": "09. Dar de baja instalación B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"NS desactiva la instalación de B\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{f2_access_b}}"
+          },
+          {
+            "key": "If-Match",
+            "value": "{{f2_etag_b}}"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/notifications/installations/{{f2_id_b}}",
+        "description": "Limpia la instalación sintética de B con su último ETag."
+      }
+    },
+    {
+      "name": "10. Logout B",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('f2_body', JSON.stringify({ refreshToken: pm.variables.get('f2_refresh_b') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Gateway confirma el cierre de sesión\", () => pm.response.to.have.status(204));",
+              "if (pm.response.code !== 204) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{f2_gateway_url}}/api/v1/auth/logout",
+        "body": {
+          "mode": "raw",
+          "raw": "{{f2_body}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "description": "Cierra únicamente la sesión B con su refresh token."
+      }
+    }
+  ]
+}

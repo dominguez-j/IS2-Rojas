@@ -1,0 +1,12 @@
+from dataclasses import dataclass
+from datetime import datetime
+from uuid import UUID
+
+
+@dataclass(frozen=True, slots=True)
+class IncomingCallPush:
+    call_id: UUID
+    caller: str
+    recipient_username: str
+    video: bool
+    expires_at: datetime

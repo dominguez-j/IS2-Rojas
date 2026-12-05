@@ -1,0 +1,52 @@
+{
+  "name": "discordia-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Monorepo multiplataforma del frontend de Discordia (web, Android e iOS)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run start --workspace @discordia/client",
+    "start": "npm run start --workspace @discordia/client",
+    "web": "npm run web --workspace @discordia/client",
+    "dev:proxy": "node scripts/dev-cors-proxy.mjs",
+    "web:proxy": "EXPO_PUBLIC_API_URL=http://localhost:8787 npm run web --workspace @discordia/client",
+    "android": "npm run android --workspace @discordia/client",
+    "ios": "npm run ios --workspace @discordia/client",
+    "build:web": "npm run build:web --workspace @discordia/client",
+    "build:static": "npm run build:static --workspace @discordia/client",
+    "build:android:apk": "npm run build:android:apk --workspace @discordia/client",
+    "build:android:aab": "npm run build:android:aab --workspace @discordia/client",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "eslint .",
+    "format": "prettier --write \"**/*.{ts,tsx,js,cjs,mjs}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,cjs,mjs}\"",
+    "test": "jest",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
+  },
+  "devDependencies": {
+    "@expo/router-server": "57.0.12",
+    "@preact/signals-react-transform": "^0.8.3",
+    "@testing-library/react-native": "14.0.1",
+    "@types/jest": "29.5.14",
+    "@types/node": "^22.10.0",
+    "@types/react": "~19.2.2",
+    "@types/react-dom": "~19.2.0",
+    "eslint": "^9.39.5",
+    "eslint-config-expo": "57.0.2",
+    "jest": "~29.7.0",
+    "jest-expo": "~57.0.5",
+    "prettier": "3.9.10",
+    "test-renderer": "1.2.0",
+    "typescript": "~6.0.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "overrides": {
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
+  }
+}

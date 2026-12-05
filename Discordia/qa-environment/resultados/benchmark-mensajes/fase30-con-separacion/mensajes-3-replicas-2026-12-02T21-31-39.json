@@ -1,0 +1,100 @@
+{
+  "replicas": 3,
+  "fase_s": 30,
+  "intervalo_s": 5,
+  "fases": [
+    {
+      "usuarios": 50,
+      "por_canal": 5,
+      "conexion": {
+        "p(95)": 7.549999999999997,
+        "p(99)": 11.569999999999986,
+        "max": 15,
+        "count": 50,
+        "med": 5
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "med": 8,
+        "p(95)": 11.550000000000011,
+        "p(99)": 14.110000000000014,
+        "max": 22,
+        "count": 290
+      },
+      "entrega": {
+        "med": 9,
+        "p(95)": 12.799999999999955,
+        "p(99)": 15,
+        "max": 16,
+        "count": 1145
+      },
+      "enviados": 290,
+      "confirmados": 290,
+      "rechazados": 0,
+      "entregas": 1145,
+      "cortadas": 0
+    },
+    {
+      "usuarios": 100,
+      "por_canal": 10,
+      "conexion": {
+        "p(99)": 10.84000000000043,
+        "max": 94,
+        "count": 100,
+        "med": 5,
+        "p(95)": 8
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "med": 8,
+        "p(95)": 11,
+        "p(99)": 14,
+        "max": 18,
+        "count": 568
+      },
+      "entrega": {
+        "med": 8,
+        "p(95)": 12,
+        "p(99)": 16,
+        "max": 97,
+        "count": 5028
+      },
+      "enviados": 568,
+      "confirmados": 568,
+      "rechazados": 0,
+      "entregas": 5028,
+      "cortadas": 0
+    },
+    {
+      "usuarios": 500,
+      "por_canal": 10,
+      "conexion": {
+        "p(99)": 230.26999999999975,
+        "max": 314,
+        "count": 500,
+        "med": 5,
+        "p(95)": 121
+      },
+      "conexion_fallida": 0,
+      "ack": {
+        "max": 3907,
+        "count": 2851,
+        "med": 8,
+        "p(95)": 1245,
+        "p(99)": 2735.5
+      },
+      "entrega": {
+        "med": 10,
+        "p(95)": 1617.7999999999993,
+        "p(99)": 3225,
+        "max": 4479,
+        "count": 25405
+      },
+      "enviados": 2851,
+      "confirmados": 2851,
+      "rechazados": 0,
+      "entregas": 25405,
+      "cortadas": 0
+    }
+  ]
+}

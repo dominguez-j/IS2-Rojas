@@ -1,0 +1,2518 @@
+{
+  "components" : {
+    "schemas" : {
+      "AdminUserPageResponse" : {
+        "description" : "Página de cuentas para backoffice.",
+        "properties" : {
+          "content" : {
+            "description" : "Cuentas de la página",
+            "items" : {
+              "$ref" : "#/components/schemas/AdminUserResponse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "description" : "Número de página (base 0)",
+            "example" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "description" : "Tamaño de página",
+            "example" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "description" : "Total de cuentas",
+            "example" : 42,
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "description" : "Cantidad total de páginas",
+            "example" : 3,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "AdminUserResponse" : {
+        "description" : "Datos de una cuenta vistos por backoffice.",
+        "properties" : {
+          "createdAt" : {
+            "description" : "Fecha de creación (RFC 3339 UTC)",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "description" : "Email de la cuenta",
+            "example" : "owner@example.com",
+            "type" : "string"
+          },
+          "role" : {
+            "description" : "Rol de plataforma",
+            "example" : "USER",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Estado de la cuenta",
+            "example" : "ACTIVE",
+            "type" : "string"
+          },
+          "username" : {
+            "description" : "Username normalizado",
+            "example" : "testuser",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AvatarAttemptResponse" : {
+        "properties" : {
+          "confirmationDeadline" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : [ "string", "null" ]
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "uploadId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "AvatarColorRequest" : {
+        "properties" : {
+          "fallbackColor" : {
+            "minLength" : 1,
+            "pattern" : "#[0-9a-fA-F]{6}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "fallbackColor" ],
+        "type" : "object"
+      },
+      "AvatarCropRequest" : {
+        "description" : "Dimensiones declaradas; centros y radio en escala entera 0..10000. Radio relativo a la mitad del lado menor.",
+        "properties" : {
+          "centerX" : {
+            "description" : "Omitido o null: 5000 (mitad del lado). Escala entera 0..10000.",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
+          "centerY" : {
+            "description" : "Omitido o null: 5000 (mitad del lado). Escala entera 0..10000.",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
+          "height" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "radius" : {
+            "description" : "Omitido o null: máximo radio que cabe según el centro y dimensiones declarados.",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "width" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "height", "width" ],
+        "type" : [ "object", "null" ]
+      },
+      "AvatarCropResponse" : {
+        "properties" : {
+          "centerX" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "centerY" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "radius" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : [ "object", "null" ]
+      },
+      "AvatarCropUpdateRequest" : {
+        "properties" : {
+          "centerX" : {
+            "description" : "Omitido o null: 5000 (mitad del lado). Escala entera 0..10000.",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
+          "centerY" : {
+            "description" : "Omitido o null: 5000 (mitad del lado). Escala entera 0..10000.",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 0,
+            "type" : [ "integer", "null" ]
+          },
+          "height" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1,
+            "type" : "integer"
+          },
+          "radius" : {
+            "description" : "Omitido o null: máximo radio que cabe según el centro y dimensiones declarados.",
+            "format" : "int32",
+            "maximum" : 10000,
+            "minimum" : 1,
+            "type" : [ "integer", "null" ]
+          },
+          "uploadId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "width" : {
+            "format" : "int32",
+            "maximum" : 100000,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        },
+        "required" : [ "height", "uploadId", "width" ],
+        "type" : [ "object", "null" ]
+      },
+      "AvatarResponse" : {
+        "properties" : {
+          "crop" : {
+            "$ref" : "#/components/schemas/AvatarCropResponse",
+            "type" : [ "object", "null" ]
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "fallbackColor" : {
+            "type" : "string"
+          },
+          "uploadId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "AvatarThumbnailResponse" : {
+        "properties" : {
+          "crop" : {
+            "$ref" : "#/components/schemas/AvatarCropResponse",
+            "type" : [ "object", "null" ]
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "fallbackColor" : {
+            "type" : "string"
+          },
+          "height" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          },
+          "uploadId" : {
+            "format" : "uuid",
+            "type" : [ "string", "null" ]
+          },
+          "url" : {
+            "type" : [ "string", "null" ]
+          },
+          "width" : {
+            "format" : "int32",
+            "type" : [ "integer", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "AvatarUploadRequest" : {
+        "properties" : {
+          "contentType" : {
+            "minLength" : 1,
+            "pattern" : "image/(png|jpeg|webp)",
+            "type" : "string"
+          },
+          "crop" : {
+            "$ref" : "#/components/schemas/AvatarCropRequest"
+          }
+        },
+        "required" : [ "contentType" ],
+        "type" : "object"
+      },
+      "AvatarUploadResponse" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "headers" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "method" : {
+            "type" : "string"
+          },
+          "uploadId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BlockedUserResponse" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "username" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "BlockedUsersResponse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BlockedUserResponse"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ConfigureDevicePinRequest" : {
+        "description" : "PIN numérico a asociar con la cuenta autenticada en un dispositivo.",
+        "properties" : {
+          "deviceId" : {
+            "description" : "Identificador que el dispositivo genera y conserva",
+            "example" : "3f2b8c1e-4d5a-4b6c-9e8f-0a1b2c3d4e5f",
+            "minLength" : 1,
+            "pattern" : "^[A-Za-z0-9-]{8,64}$",
+            "type" : "string"
+          },
+          "password" : {
+            "description" : "Contraseña actual. Un PIN da un acceso que no vence, así que el access token solo no alcanza para configurarlo",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "pin" : {
+            "description" : "PIN de 6 a 12 dígitos",
+            "example" : "482915",
+            "minLength" : 1,
+            "pattern" : "^\\d{6,12}$",
+            "type" : "string"
+          },
+          "twoFactorCode" : {
+            "description" : "Código TOTP o de recuperación; obligatorio si la cuenta tiene el 2FA activo",
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "deviceId", "password", "pin" ],
+        "type" : "object"
+      },
+      "ConfirmTwoFactorRequest" : {
+        "description" : "Código generado por la app autenticadora para confirmar la activación.",
+        "properties" : {
+          "code" : {
+            "description" : "Código TOTP de 6 dígitos",
+            "example" : "482915",
+            "minLength" : 1,
+            "pattern" : "^\\d{6}$",
+            "type" : "string"
+          }
+        },
+        "required" : [ "code" ],
+        "type" : "object"
+      },
+      "CreateUserRequest" : {
+        "description" : "Datos para crear una cuenta de usuario con su perfil inicial.",
+        "properties" : {
+          "email" : {
+            "example" : "owner@example.com",
+            "format" : "email",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "password" : {
+            "description" : "De 8 a 64 caracteres, con al menos una mayúscula, una minúscula y un número",
+            "example" : "Password123",
+            "maxLength" : 64,
+            "minLength" : 8,
+            "pattern" : "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)[^\\u0000]+$",
+            "type" : "string"
+          },
+          "username" : {
+            "description" : "Identificador único normalizado en minúsculas; no es el alias",
+            "example" : "testuser",
+            "maxLength" : 22,
+            "minLength" : 3,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "password", "username" ],
+        "type" : "object"
+      },
+      "DevicePinResponse" : {
+        "description" : "Credencial del dispositivo para ingresar con PIN. El secreto se entrega una sola vez y el dispositivo debe guardarlo en almacenamiento seguro.",
+        "properties" : {
+          "deviceId" : {
+            "description" : "Identificador del dispositivo configurado",
+            "type" : "string"
+          },
+          "deviceSecret" : {
+            "description" : "Secreto del dispositivo, requerido junto al PIN para ingresar",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PasswordRecoveryRequest" : {
+        "description" : "Solicitud de inicio de recuperación de contraseña para un email registrado.",
+        "properties" : {
+          "email" : {
+            "description" : "Email de la cuenta a recuperar",
+            "example" : "owner@example.com",
+            "format" : "email",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
+      "ProblemDetail" : {
+        "description" : "Estructura de error RFC 9457 (Problem Details) devuelta por las respuestas de error.",
+        "properties" : {
+          "detail" : {
+            "description" : "Explicación específica del problema",
+            "type" : "string"
+          },
+          "instance" : {
+            "description" : "URI de la instancia que originó el error",
+            "example" : "/users/api/v1/00000000-0000-0000-0000-000000000000",
+            "type" : "string"
+          },
+          "status" : {
+            "description" : "Código de estado HTTP",
+            "example" : 404,
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "timestamp" : {
+            "description" : "Momento en que ocurrió el error (RFC 3339 UTC)",
+            "example" : "2026-01-01T00:00:00Z",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "title" : {
+            "description" : "Resumen legible del problema",
+            "example" : "Not Found",
+            "type" : "string"
+          },
+          "type" : {
+            "description" : "URI que identifica el tipo de problema",
+            "example" : "about:blank",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfileMetadataResponse" : {
+        "description" : "Metadatos temporales de un perfil.",
+        "properties" : {
+          "createdAt" : {
+            "description" : "Fecha de creación (RFC 3339 UTC)",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "deletedAt" : {
+            "description" : "Fecha de borrado lógico; nula si el perfil está activo",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          },
+          "updatedAt" : {
+            "description" : "Fecha de la última actualización (RFC 3339 UTC); nula si nunca se editó",
+            "format" : "date-time",
+            "type" : [ "string", "null" ]
+          }
+        },
+        "type" : "object"
+      },
+      "PublicUserResponse" : {
+        "description" : "Datos públicos mínimos de una cuenta de usuario.",
+        "properties" : {
+          "createdAt" : {
+            "description" : "Fecha de creación (RFC 3339 UTC)",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "username" : {
+            "description" : "Username normalizado",
+            "example" : "testuser",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "RecoveryCodesResponse" : {
+        "description" : "Códigos de recuperación de un solo uso. Se muestran una única vez: el servicio solo guarda su hash.",
+        "properties" : {
+          "recoveryCodes" : {
+            "items" : {
+              "description" : "Código con formato xxxx-xxxx",
+              "example" : "k7mq-2xpd",
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "ResetPasswordRequest" : {
+        "description" : "Datos para restablecer la contraseña mediante un token de recuperación.",
+        "properties" : {
+          "newPassword" : {
+            "description" : "Nueva contraseña de 8 a 64 caracteres, con al menos una mayúscula, una minúscula y un número",
+            "example" : "Password123",
+            "maxLength" : 64,
+            "minLength" : 8,
+            "pattern" : "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$",
+            "type" : "string"
+          },
+          "token" : {
+            "description" : "Token de recuperación emitido al solicitar el restablecimiento",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "newPassword", "token" ],
+        "type" : "object"
+      },
+      "TwoFactorPasswordRequest" : {
+        "description" : "Contraseña actual, reingresada para confirmar la operación.",
+        "properties" : {
+          "password" : {
+            "description" : "Contraseña de la cuenta",
+            "maxLength" : 128,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password" ],
+        "type" : "object"
+      },
+      "TwoFactorSetupResponse" : {
+        "description" : "Secreto TOTP pendiente de confirmar. El cliente muestra el QR con otpauthUri y, como alternativa, el secreto para cargarlo a mano en la app autenticadora.",
+        "properties" : {
+          "otpauthUri" : {
+            "description" : "URI que se codifica en el QR",
+            "example" : "otpauth://totp/Discordia:testuser?secret=JBSWY3DPEHPK3PXP&issuer=Discordia",
+            "type" : "string"
+          },
+          "secret" : {
+            "description" : "Secreto en base32",
+            "example" : "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "TwoFactorStatusResponse" : {
+        "description" : "Estado del segundo factor de la cuenta.",
+        "properties" : {
+          "enabled" : {
+            "description" : "Si el login con contraseña pide el segundo factor",
+            "type" : "boolean"
+          },
+          "remainingRecoveryCodes" : {
+            "description" : "Códigos de recuperación sin usar",
+            "example" : 10,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateUserProfileRequest" : {
+        "description" : "Campos mutables de un perfil. Todos son opcionales y se aplican parcialmente.",
+        "properties" : {
+          "alias" : {
+            "description" : "Alias público repetible",
+            "example" : "New Alias",
+            "maxLength" : 22,
+            "minLength" : 3,
+            "pattern" : "^[^\\u0000]*$",
+            "type" : "string"
+          },
+          "avatarCrop" : {
+            "$ref" : "#/components/schemas/AvatarCropUpdateRequest"
+          },
+          "description" : {
+            "description" : "Descripción pública del perfil",
+            "example" : "Nueva descripción",
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "pattern" : "^[^\\u0000]*$",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Estado visible del perfil",
+            "enum" : [ "ONLINE", "DO_NOT_DISTURB", "IDLE", "HIDDEN" ],
+            "example" : "IDLE",
+            "type" : "string"
+          },
+          "stateSource" : {
+            "description" : "Origen del cambio de estado. INACTIVITY marca el ausente automático (IDLE) y la vuelta a ONLINE por actividad: nunca pisa una elección manual. Si se omite, el cambio es MANUAL. Requiere state.",
+            "enum" : [ "MANUAL", "INACTIVITY" ],
+            "example" : "INACTIVITY",
+            "type" : "string"
+          },
+          "statusText" : {
+            "description" : "Texto de estado personalizado (máx 64 caracteres)",
+            "example" : "Playing chess",
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UpdateUserRequest" : {
+        "description" : "Campos mutables de una cuenta de usuario. El email es opcional.",
+        "properties" : {
+          "email" : {
+            "description" : "Nuevo email de la cuenta",
+            "example" : "owner@example.com",
+            "format" : "email",
+            "maxLength" : 40,
+            "minLength" : 0,
+            "pattern" : "[^\\x00]*",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UserProfileResponse" : {
+        "description" : "Perfil público de un usuario de Discordia.",
+        "properties" : {
+          "alias" : {
+            "description" : "Alias público repetible",
+            "example" : "Test User",
+            "type" : "string"
+          },
+          "description" : {
+            "description" : "Descripción pública del perfil",
+            "type" : "string"
+          },
+          "email" : {
+            "description" : "Se incluye únicamente cuando quien consulta es propietario del perfil",
+            "example" : "owner@example.com",
+            "type" : "string"
+          },
+          "metadata" : {
+            "$ref" : "#/components/schemas/ProfileMetadataResponse",
+            "description" : "Metadatos temporales del perfil"
+          },
+          "profileId" : {
+            "description" : "Identificador del perfil",
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "state" : {
+            "description" : "Estado visible del perfil",
+            "example" : "IDLE",
+            "type" : "string"
+          },
+          "stateSource" : {
+            "description" : "Origen del estado (MANUAL o INACTIVITY). Se incluye únicamente cuando quien consulta es propietario del perfil",
+            "example" : "MANUAL",
+            "type" : "string"
+          },
+          "statusText" : {
+            "description" : "Texto de estado personalizado (statusText)",
+            "type" : "string"
+          },
+          "username" : {
+            "description" : "Username normalizado del propietario",
+            "example" : "testuser",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "UserResponse" : {
+        "description" : "Datos de una cuenta de usuario.",
+        "properties" : {
+          "createdAt" : {
+            "description" : "Fecha de creación (RFC 3339 UTC)",
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "email" : {
+            "description" : "Email de la cuenta",
+            "example" : "owner@example.com",
+            "type" : "string"
+          },
+          "username" : {
+            "description" : "Username normalizado",
+            "example" : "testuser",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      }
+    },
+    "securitySchemes" : {
+      "bearerAuth" : {
+        "bearerFormat" : "JWT",
+        "scheme" : "bearer",
+        "type" : "http"
+      },
+      "internalIdentity" : {
+        "description" : "Credencial interna 'Internal <secreto>' compartida con el API Gateway.",
+        "in" : "header",
+        "name" : "Authorization",
+        "type" : "apiKey"
+      }
+    }
+  },
+  "info" : {
+    "description" : "API para administrar cuentas de usuario y perfiles de Discordia.",
+    "title" : "Discordia User Service API",
+    "version" : "v1"
+  },
+  "openapi" : "3.1.0",
+  "paths" : {
+    "/api/v1/admin/users" : {
+      "get" : {
+        "description" : "Devuelve una página de cuentas activas filtradas por texto y estado. Requiere rol STAFF.",
+        "operationId" : "search",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "query",
+          "required" : false,
+          "schema" : {
+            "maxLength" : 320,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "status",
+          "required" : false,
+          "schema" : {
+            "enum" : [ "ACTIVE", "SUSPENDED" ],
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "minimum" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "maximum" : 100,
+            "minimum" : 1,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminUserPageResponse"
+                }
+              }
+            },
+            "description" : "Página de cuentas encontradas"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "description" : "La identidad autenticada no tiene rol STAFF"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Algún parámetro de búsqueda es inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Buscar cuentas para backoffice",
+        "tags" : [ "Admin Users" ]
+      }
+    },
+    "/api/v1/admin/users/{username}" : {
+      "get" : {
+        "description" : "Devuelve el estado y la fecha de alta de una cuenta. Requiere rol STAFF.",
+        "operationId" : "find",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminUserResponse"
+                }
+              }
+            },
+            "description" : "Cuenta encontrada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "description" : "La identidad autenticada no tiene rol STAFF"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta no existe"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Consultar una cuenta para una investigación",
+        "tags" : [ "Admin Users" ]
+      }
+    },
+    "/api/v1/admin/users/{username}/suspension" : {
+      "delete" : {
+        "description" : "Reactiva la cuenta suspendida indicada. Requiere rol STAFF.",
+        "operationId" : "reactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminUserResponse"
+                }
+              }
+            },
+            "description" : "Cuenta reactivada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "description" : "La identidad autenticada no tiene rol STAFF"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe una cuenta activa con ese username"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Reactivar una cuenta",
+        "tags" : [ "Admin Users" ]
+      },
+      "post" : {
+        "description" : "Suspende la cuenta indicada y emite el evento de suspensión. Requiere rol STAFF.",
+        "operationId" : "suspend",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AdminUserResponse"
+                }
+              }
+            },
+            "description" : "Cuenta suspendida"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "description" : "La identidad autenticada no tiene rol STAFF"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe una cuenta activa con ese username"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Suspender una cuenta",
+        "tags" : [ "Admin Users" ]
+      }
+    },
+    "/api/v1/users/" : {
+      "get" : {
+        "description" : "Devuelve los datos públicos mínimos de las cuentas indicadas por sus usernames.",
+        "operationId" : "getPublicUsersByIds",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "usernames",
+          "required" : true,
+          "schema" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/PublicUserResponse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Datos públicos de las cuentas encontradas"
+          },
+          "400" : {
+            "description" : "Falta el parámetro requerido usernames"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Alguno de los usernames tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Obtener los datos públicos de varias cuentas",
+        "tags" : [ "Users" ]
+      },
+      "post" : {
+        "description" : "Crea una cuenta de usuario y exactamente un perfil inicial asociado dentro de la misma transacción local. La relación vigente es uno a uno: una cuenta nueva queda asociada a un único perfil.",
+        "operationId" : "createUser",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CreateUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "Usuario y perfil inicial creados"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El email o username ya está en uso"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El request contiene datos inválidos"
+          }
+        },
+        "summary" : "Crear un usuario",
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/me/blocks" : {
+      "get" : {
+        "description" : "Devuelve las relaciones de bloqueo iniciadas por la cuenta autenticada.",
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BlockedUsersResponse"
+                }
+              }
+            },
+            "description" : "Usuarios bloqueados por la cuenta autenticada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Listar los usuarios bloqueados",
+        "tags" : [ "User blocks" ]
+      }
+    },
+    "/api/v1/users/me/blocks/{username}" : {
+      "delete" : {
+        "description" : "Elimina la relación de bloqueo si existe. Es idempotente.",
+        "operationId" : "unblock",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username es inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Desbloquear a un usuario",
+        "tags" : [ "User blocks" ]
+      },
+      "put" : {
+        "description" : "Crea una relación de bloqueo. Es idempotente: repetir la operación no cambia el resultado. La política de contacto resultante es bidireccional.",
+        "operationId" : "block",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El usuario a bloquear no existe o no está activo"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username es inválido o es el propio usuario"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Bloquear a un usuario",
+        "tags" : [ "User blocks" ]
+      }
+    },
+    "/api/v1/users/me/device-pins" : {
+      "post" : {
+        "description" : "Asocia un PIN numérico a la cuenta autenticada en el dispositivo indicado. Pide la contraseña actual y, si la cuenta tiene 2FA, el código: el login con PIN no vence ni pide segundo factor, así que un access token robado no debe alcanzar para crearlo. Si el dispositivo ya tenía PIN, lo reemplaza, invalida el secreto anterior y levanta el bloqueo por intentos fallidos.",
+        "operationId" : "configure",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfigureDevicePinRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DevicePinResponse"
+                }
+              }
+            },
+            "description" : "PIN configurado"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Contraseña incorrecta (`invalid_password`), falta el código 2FA (`two_factor_code_required`) o es incorrecto (`invalid_two_factor_code`)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta autenticada no existe o no está activa"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta no tiene contraseña (ingresa con Google): `pin_requires_password`"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El PIN o el identificador del dispositivo son inválidos"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Configurar el PIN del dispositivo",
+        "tags" : [ "Device PIN" ]
+      }
+    },
+    "/api/v1/users/me/two-factor" : {
+      "delete" : {
+        "description" : "Desactiva el 2FA y borra los códigos de recuperación. Requiere la contraseña; los logins siguientes ya no piden el segundo factor.",
+        "operationId" : "disable",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwoFactorPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "2FA desactivado"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La contraseña es incorrecta"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta autenticada no existe o no está activa"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El 2FA no está activo"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El request contiene datos inválidos"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Desactivar el segundo factor",
+        "tags" : [ "Two-factor" ]
+      },
+      "get" : {
+        "description" : "Indica si la cuenta tiene 2FA activo y cuántos códigos de recuperación quedan.",
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TwoFactorStatusResponse"
+                }
+              }
+            },
+            "description" : "Estado del segundo factor"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Consultar el estado del segundo factor",
+        "tags" : [ "Two-factor" ]
+      }
+    },
+    "/api/v1/users/me/two-factor/confirmation" : {
+      "post" : {
+        "description" : "Activa el 2FA si el código coincide con el secreto pendiente y devuelve los códigos de recuperación, que no se vuelven a mostrar.",
+        "operationId" : "confirm",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ConfirmTwoFactorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            },
+            "description" : "2FA activado"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El código es incorrecto o venció"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta autenticada no existe o no está activa"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No hay una activación pendiente"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El código no tiene 6 dígitos"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Confirmar la activación del segundo factor",
+        "tags" : [ "Two-factor" ]
+      }
+    },
+    "/api/v1/users/me/two-factor/recovery-codes" : {
+      "post" : {
+        "description" : "Reemplaza la lista completa: los códigos anteriores dejan de servir. Requiere la contraseña.",
+        "operationId" : "regenerateRecoveryCodes",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TwoFactorPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RecoveryCodesResponse"
+                }
+              }
+            },
+            "description" : "Códigos regenerados"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La contraseña es incorrecta"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta autenticada no existe o no está activa"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El 2FA no está activo"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El request contiene datos inválidos"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Regenerar los códigos de recuperación",
+        "tags" : [ "Two-factor" ]
+      }
+    },
+    "/api/v1/users/me/two-factor/setup" : {
+      "post" : {
+        "description" : "Genera un secreto TOTP pendiente de confirmar. Repetir la llamada antes de confirmar reemplaza el secreto anterior.",
+        "operationId" : "setup",
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TwoFactorSetupResponse"
+                }
+              }
+            },
+            "description" : "Secreto generado"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta autenticada no existe o no está activa"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El 2FA ya está activo o la cuenta no tiene contraseña (solo Google)"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Iniciar la activación del segundo factor",
+        "tags" : [ "Two-factor" ]
+      }
+    },
+    "/api/v1/users/password-recovery-requests" : {
+      "post" : {
+        "description" : "Registra una solicitud de recuperación y encola el envío de un email con el token. La respuesta es siempre 202 para no revelar si el email está registrado.",
+        "operationId" : "request",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordRecoveryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "202" : {
+            "description" : "Solicitud aceptada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El email tiene un formato inválido"
+          }
+        },
+        "summary" : "Solicitar recuperación de contraseña",
+        "tags" : [ "Password Recovery" ]
+      }
+    },
+    "/api/v1/users/password-resets" : {
+      "post" : {
+        "description" : "Consume el token de recuperación y actualiza la contraseña de la cuenta asociada.",
+        "operationId" : "reset",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ResetPasswordRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Contraseña restablecida"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Token de recuperación inválido o expirado"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El request contiene datos inválidos"
+          }
+        },
+        "summary" : "Restablecer contraseña",
+        "tags" : [ "Password Recovery" ]
+      }
+    },
+    "/api/v1/users/profiles/{username}" : {
+      "get" : {
+        "description" : "Busca por username normalizado en minúsculas, no por alias. El email solamente se incluye cuando el usuario autenticado es propietario del perfil.",
+        "operationId" : "getByUsername",
+        "parameters" : [ {
+          "description" : "Username único después de remover espacios exteriores y convertirlo a minúsculas",
+          "example" : "testuser",
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileResponse"
+                }
+              }
+            },
+            "description" : "Perfil encontrado"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La identidad autenticada no es válida"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe un perfil activo para el username"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Obtener un perfil por username",
+        "tags" : [ "Profiles" ]
+      },
+      "patch" : {
+        "description" : "Actualiza parcialmente alias, descripción, estado y avatarCrop. El recorte exige el uploadId del avatar vigente. El identificador y el username son inmutables. La metadata actualiza updatedAt automáticamente.",
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateUserProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserProfileResponse"
+                }
+              }
+            },
+            "description" : "Perfil actualizado"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Solo el propietario puede actualizar el perfil"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Perfil no encontrado"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La imagen elegida ya no es el avatar vigente"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No se enviaron cambios o algún campo es inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Actualizar el perfil propio",
+        "tags" : [ "Profiles" ]
+      }
+    },
+    "/api/v1/users/profiles/{username}/avatar" : {
+      "delete" : {
+        "description" : "Quita la referencia y registra limpieza asíncrona. Los resultados tardíos no restauran la imagen.",
+        "operationId" : "deleteAvatar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Avatar eliminado o ya ausente"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Autenticación requerida"
+          },
+          "403" : {
+            "description" : "Solo el propietario puede eliminarlo"
+          },
+          "404" : {
+            "description" : "Perfil activo no encontrado"
+          },
+          "422" : {
+            "description" : "Username inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Eliminar el avatar propio y cancelar intentos previos",
+        "tags" : [ "Profiles" ]
+      },
+      "get" : {
+        "description" : "Devuelve una URL GET firmada por cinco minutos para la generación validada. Sin avatar, la URL es null.",
+        "operationId" : "getAvatar",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarResponse"
+                }
+              }
+            },
+            "description" : "Avatar y color de fallback"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Autenticación requerida"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarResponse"
+                }
+              }
+            },
+            "description" : "Identidad autenticada inválida"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarResponse"
+                }
+              }
+            },
+            "description" : "Perfil activo no encontrado"
+          },
+          "422" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarResponse"
+                }
+              }
+            },
+            "description" : "Username inválido"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarResponse"
+                }
+              }
+            },
+            "description" : "Firma de descarga no disponible"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Obtener el avatar vigente o su color de fallback",
+        "tags" : [ "Profiles" ]
+      },
+      "patch" : {
+        "operationId" : "updateAvatarColor",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AvatarColorRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "Color actualizado"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Autenticación requerida"
+          },
+          "403" : {
+            "description" : "Solo el propietario puede cambiarlo"
+          },
+          "404" : {
+            "description" : "Perfil activo no encontrado"
+          },
+          "422" : {
+            "description" : "Color inválido; usar #RRGGBB"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Configurar el color de fallback propio",
+        "tags" : [ "Profiles" ]
+      },
+      "post" : {
+        "description" : "Devuelve una URL PUT firmada por cinco minutos, para cargar hasta 5 MB al bucket pendiente. No valida ni actualiza el avatar del perfil.",
+        "operationId" : "createAvatarUpload",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AvatarUploadRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarUploadResponse"
+                }
+              }
+            },
+            "description" : "URL y headers de carga generados"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarUploadResponse"
+                }
+              }
+            },
+            "description" : "Solo el propietario puede cargar el avatar"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarUploadResponse"
+                }
+              }
+            },
+            "description" : "Perfil activo no encontrado"
+          },
+          "422" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarUploadResponse"
+                }
+              }
+            },
+            "description" : "Username o tipo MIME inválido"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarUploadResponse"
+                }
+              }
+            },
+            "description" : "Firma temporalmente no disponible"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Autorizar la carga del avatar propio",
+        "tags" : [ "Profiles" ]
+      }
+    },
+    "/api/v1/users/profiles/{username}/avatar/attempts/{uploadId}" : {
+      "get" : {
+        "operationId" : "getAvatarAttempt",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "uploadId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarAttemptResponse"
+                }
+              }
+            },
+            "description" : "Estado del intento"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Autenticación requerida"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Solo el propietario puede consultar intentos"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Intento del usuario no encontrado"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "Username o identificador de intento inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Consultar el resultado de un intento propio",
+        "tags" : [ "Profiles" ]
+      }
+    },
+    "/api/v1/users/profiles/{username}/avatar/thumbnail" : {
+      "get" : {
+        "description" : "Devuelve una URL GET firmada por cinco minutos como máximo. Si todavía no hay miniatura, la URL y las dimensiones son null, y se conserva el color de fallback.",
+        "operationId" : "getAvatarThumbnail",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarThumbnailResponse"
+                }
+              }
+            },
+            "description" : "Miniatura disponible o color de fallback"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Autenticación requerida"
+          },
+          "403" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarThumbnailResponse"
+                }
+              }
+            },
+            "description" : "Identidad autenticada inválida"
+          },
+          "404" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarThumbnailResponse"
+                }
+              }
+            },
+            "description" : "Perfil activo no encontrado"
+          },
+          "422" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarThumbnailResponse"
+                }
+              }
+            },
+            "description" : "Username inválido"
+          },
+          "503" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AvatarThumbnailResponse"
+                }
+              }
+            },
+            "description" : "Firma de la miniatura no disponible"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Obtener la miniatura del avatar vigente",
+        "tags" : [ "Profiles" ]
+      }
+    },
+    "/api/v1/users/{username}" : {
+      "delete" : {
+        "description" : "Elimina la cuenta indicada únicamente si pertenece al usuario autenticado.",
+        "operationId" : "deleteUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Cuenta eliminada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta no pertenece al usuario autenticado"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe una cuenta con ese username"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Eliminar la propia cuenta",
+        "tags" : [ "Users" ]
+      },
+      "get" : {
+        "description" : "Devuelve la cuenta solicitada únicamente si pertenece al usuario autenticado.",
+        "operationId" : "getUserByUsername",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "Cuenta encontrada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta no pertenece al usuario autenticado"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe una cuenta con ese username"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Obtener una cuenta por username",
+        "tags" : [ "Users" ]
+      },
+      "patch" : {
+        "description" : "Actualiza parcialmente el email de la cuenta autenticada.",
+        "operationId" : "updateUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/UpdateUserRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/UserResponse"
+                }
+              }
+            },
+            "description" : "Cuenta actualizada"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "La cuenta no pertenece al usuario autenticado"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe una cuenta con ese username"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El email o username ya está en uso"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El request contiene datos inválidos"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Actualizar la propia cuenta",
+        "tags" : [ "Users" ]
+      }
+    },
+    "/api/v1/users/{username}/profile" : {
+      "get" : {
+        "description" : "Devuelve los datos públicos mínimos de la cuenta sin requerir ser su dueño.",
+        "operationId" : "getPublicUser",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "username",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PublicUserResponse"
+                }
+              }
+            },
+            "description" : "Datos públicos de la cuenta"
+          },
+          "400" : {
+            "description" : "Solicitud malformada (encabezado o path inválido)"
+          },
+          "401" : {
+            "description" : "Token ausente o inválido"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "No existe una cuenta con ese username"
+          },
+          "422" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description" : "El username tiene un formato inválido"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Obtener los datos públicos de una cuenta",
+        "tags" : [ "Users" ]
+      }
+    }
+  },
+  "servers" : [ {
+    "url" : "/"
+  } ],
+  "tags" : [ {
+    "description" : "Segundo factor de autenticación (TOTP).",
+    "name" : "Two-factor"
+  }, {
+    "description" : "Consulta de perfiles de usuario",
+    "name" : "Profiles"
+  }, {
+    "description" : "Administración de cuentas de usuario",
+    "name" : "Users"
+  }, {
+    "description" : "Bloqueo y desbloqueo de contactos.",
+    "name" : "User blocks"
+  }, {
+    "description" : "Inicio y resolución del flujo de recuperación de contraseña.",
+    "name" : "Password Recovery"
+  }, {
+    "description" : "Administración de cuentas para backoffice (rol STAFF)",
+    "name" : "Admin Users"
+  }, {
+    "description" : "Configuración del acceso por PIN en un dispositivo.",
+    "name" : "Device PIN"
+  } ]
+}

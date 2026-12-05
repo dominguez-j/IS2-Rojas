@@ -1,0 +1,42 @@
+# Development
+services:
+  app:
+    build: .
+    ports:
+      - "${EXTERNAL_PORT:-8080}:${PORT:-80}"
+    environment:
+      DB_URL: ${DB_URL:-jdbc:postgresql://db:5432/discordia_server}
+      DB_USER: ${DB_USER:-discordia}
+      DB_PASSWORD: ${DB_PASSWORD:-1234}
+      DB_PORT: ${DB_PORT:-5432}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      REDIS_URL: ${REDIS_URL:?Definir el Redis compartido con el gateway}
+      DISCORDIA_JWT_SECRET: ${DISCORDIA_JWT_SECRET:?Definir el mismo secret compartido con el gateway}
+      JWT_ISSUER: ${JWT_ISSUER:-https://gateway.discordia.local}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://guest:guest@host.docker.internal:5672}
+      SERVER_EVENTS_EXCHANGE: ${SERVER_EVENTS_EXCHANGE:-server.events}
+      SERVER_MEMBERSHIP_REQUESTS_EXCHANGE: ${SERVER_MEMBERSHIP_REQUESTS_EXCHANGE:-request-to.server}
+      SERVER_MEMBERSHIP_QUEUE: ${SERVER_MEMBERSHIP_QUEUE:-server.membership.user-servers.v1}
+      SERVER_MEMBERSHIP_LISTENER_ENABLED: ${SERVER_MEMBERSHIP_LISTENER_ENABLED:-true}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${DB_USER:-discordia}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-1234}
+      POSTGRES_DB: ${DB_NAME:-discordia_server}
+    ports:
+      - "${DB_PORT:-6767}:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:

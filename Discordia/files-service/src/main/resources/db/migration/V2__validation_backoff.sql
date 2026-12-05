@@ -1,0 +1,1 @@
+ALTER TABLE inbox ADD COLUMN next_attempt_at TIMESTAMPTZ;

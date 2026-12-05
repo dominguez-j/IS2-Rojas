@@ -1,0 +1,247 @@
+asyncapi: 3.0.0
+info:
+  title: Discordia Notifications Service
+  version: 1.0.0
+  description: >-
+    Contratos de correo de recuperación, revocación y confirmación de sesiones.
+    El logout clásico recibe un intento best-effort de publicación en GW.
+    Gateway comprueba la revocación de usuario antes de invocar NS. El protocolo de
+    control push v2 se documenta en asyncapi-permissions-v2.yaml y usa PostgreSQL,
+    sin caché ni correlación Redis en NS.
+channels:
+  emailSendV1:
+    address: email.send.v1
+    description: >-
+      Routing key del exchange notifications.commands. La cola consumidora es
+      notifications.email.send.v1. El despliegue objetivo usa LavinMQ;
+      el argumento quorum se conserva en el código por compatibilidad futura
+      y no implica replicación en LavinMQ.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: notifications.commands
+          type: topic
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      sendRecoveryEmail:
+        $ref: '#/components/messages/sendRecoveryEmail'
+  sessionRevokedV1:
+    address: ''
+    description: >-
+      Exchange fanout auth.session.revoked.v1. Cada servicio interesado declara su
+      propia cola durable. NS consume desde notifications.auth.session.revoked.v1.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: auth.session.revoked.v1
+          type: fanout
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      sessionRevoked:
+        $ref: '#/components/messages/sessionRevoked'
+  sessionRevocationAppliedV1:
+    address: applied
+    description: Confirmación de NS al outbox del selector en GW.
+    bindings:
+      amqp:
+        is: routingKey
+        exchange:
+          name: auth.session.revocation-applied.ns.v1
+          type: direct
+          durable: true
+          autoDelete: false
+        bindingVersion: 0.3.0
+    messages:
+      sessionRevocationApplied:
+        $ref: '#/components/messages/sessionRevocationApplied'
+operations:
+  consumeRecoveryEmail:
+    action: receive
+    channel:
+      $ref: '#/channels/emailSendV1'
+    messages:
+      - $ref: '#/channels/emailSendV1/messages/sendRecoveryEmail'
+  consumeSessionRevoked:
+    action: receive
+    channel:
+      $ref: '#/channels/sessionRevokedV1'
+    messages:
+      - $ref: '#/channels/sessionRevokedV1/messages/sessionRevoked'
+  confirmSessionRevocation:
+    action: send
+    channel:
+      $ref: '#/channels/sessionRevocationAppliedV1'
+    messages:
+      - $ref: '#/channels/sessionRevocationAppliedV1/messages/sessionRevocationApplied'
+components:
+  messages:
+    chatMessageCreatedV1:
+      name: ChatMessageCreatedV1
+      title: Mensaje nuevo para notificación push
+      contentType: application/json
+      description: >-
+        Payload propuesto en ADR 0008 para F3 y F4. MS publica después del commit
+        en el exchange topic notifications.message.created.v1. NS descarta un evento
+        que incumpla el esquema o que no coincida con su clave AMQP.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - eventId
+          - messageId
+          - occurredAt
+          - authorUsername
+          - scope
+          - contentSlice
+        properties:
+          eventId:
+            type: string
+            format: uuid
+          messageId:
+            type: string
+            format: uuid
+          occurredAt:
+            type: string
+            format: date-time
+            pattern: '(Z|[+-][0-9]{2}:[0-9]{2})$'
+          authorUsername:
+            type: string
+            pattern: '^[a-z0-9._-]{3,22}$'
+          scope:
+            type: string
+            enum: [dm, channel]
+          contentSlice:
+            type: string
+            maxLength: 40
+            description: Primeros 40 puntos de código Unicode como máximo, en texto plano.
+          conversationId:
+            type: string
+            format: uuid
+          recipientUsername:
+            type: string
+            pattern: '^[a-z0-9._-]{3,22}$'
+          serverId:
+            type: string
+            format: uuid
+          channelId:
+            type: string
+            format: uuid
+        oneOf:
+          - properties:
+              scope:
+                const: dm
+            required: [conversationId, recipientUsername]
+            not:
+              anyOf:
+                - required: [serverId]
+                - required: [channelId]
+          - properties:
+              scope:
+                const: channel
+            required: [serverId, channelId]
+            not:
+              anyOf:
+                - required: [conversationId]
+                - required: [recipientUsername]
+    sessionRevoked:
+      name: SessionRevokedV1
+      title: Revocación de sesión
+      contentType: application/json
+      description: >-
+        Gateway publica después de revocar el sid. NS persiste la revocación y da
+        de baja las instalaciones asociadas en la misma transacción.
+      headers:
+        type: object
+        properties:
+          x-discordia-ns-confirm:
+            type: boolean
+            description: El selector de GW pide confirmación tras el commit en NS.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - event_id
+          - session_id
+          - occurred_at
+        properties:
+          event_id:
+            type: string
+            format: uuid
+          session_id:
+            type: string
+            format: uuid
+          occurred_at:
+            type: string
+            format: date-time
+    sessionRevocationApplied:
+      name: SessionRevocationAppliedNsV1
+      contentType: application/json
+      description: >-
+        NS confirma la revocación persistida. Puede enviar nuevamente la
+        confirmación al reconocer un evento duplicado.
+      payload:
+        type: object
+        additionalProperties: false
+        required: [event_id, session_id]
+        properties:
+          event_id:
+            type: string
+            format: uuid
+          session_id:
+            type: string
+            format: uuid
+    sendRecoveryEmail:
+      name: SendRecoveryEmailV1
+      title: Solicitud de correo de recuperación
+      contentType: application/json
+      description: >-
+        El campo correlation_id del payload v1 contiene el username normalizado.
+        La propiedad AMQP correlation_id puede contener un ID de traza independiente.
+      payload:
+        type: object
+        additionalProperties: false
+        required:
+          - message_id
+          - correlation_id
+          - recipient
+          - template_id
+          - template_version
+          - recovery_url
+          - expires_at
+        properties:
+          message_id:
+            type: string
+            format: uuid
+            description: UUID estable para el mismo comando y sus reintentos.
+          correlation_id:
+            type: string
+            minLength: 1
+            maxLength: 100
+            description: Username normalizado; nombre heredado del contrato v1.
+          recipient:
+            type: string
+            format: email
+          template_id:
+            type: string
+            const: password-recovery
+          template_version:
+            type: integer
+            const: 1
+          recovery_url:
+            type: string
+            format: uri
+            pattern: '^https://'
+            maxLength: 2048
+          expires_at:
+            type: string
+            format: date-time
+            description: >-
+              Vencimiento absoluto del enlace. Para este evento, el productor lo fija
+              a 10 minutos de emitir el token y el consumidor deja de iniciar envíos
+              un minuto antes.

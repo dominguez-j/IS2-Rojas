@@ -1,0 +1,9 @@
+target/
+*.class
+.idea/
+*.iml
+.vscode/
+.env
+.DS_Store
+.schemathesis/
+schema-coverage.html

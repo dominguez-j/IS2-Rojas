@@ -1,0 +1,823 @@
+asyncapi: 3.0.0
+info:
+  title: FS — API asincrónica
+  version: 2.6.0
+  description: >-
+    Validación, eliminación y miniaturas opt-in implementadas. Entrega con duplicados y desorden. Reenvíos
+    conservan event_id y contenido. Ver README.md para garantías y errores.
+defaultContentType: application/json
+channels:
+  thumbnail:
+    address: avatar.thumbnail.completed.v1
+    description: Exchange avatar.events; resultado terminal de la única miniatura por upload_id. El servicio de perfiles administra su cola.
+    messages:
+      completed:
+        $ref: '#/components/messages/ThumbnailCompleted'
+  gcsUpload:
+    address: null
+    description: Suscripción Pub/Sub pull configurada externamente para el bucket pendiente.
+    messages:
+      finalized:
+        $ref: '#/components/messages/GcsFinalized'
+  validation:
+    address: avatar.validated.v1
+    description: Exchange topic durable avatar.events; el servicio de perfiles declara su cola y binding.
+    messages:
+      completed:
+        $ref: '#/components/messages/ValidationCompleted'
+  emojiValidation:
+    address: emoji.validated.v1
+    description: Exchange emoji.events; el servicio de servidores administra su cola.
+    messages:
+      completed:
+        $ref: '#/components/messages/EmojiValidationCompleted'
+  gcsMessageUpload:
+    address: null
+    description: Suscripción Pub/Sub pull dedicada al bucket privado de adjuntos.
+    messages:
+      finalized:
+        $ref: '#/components/messages/GcsMessageUploadFinalized'
+  messageAttachmentConfirmation:
+    address: message.attachment.upload.confirmed.v1
+    description: Exchange directo durable message.attachment-upload.v1. Messaging administra su cola.
+    messages:
+      confirmed:
+        $ref: '#/components/messages/MessageAttachmentUploadConfirmed'
+  messageAttachmentReplayRequest:
+    address: message.attachment.upload.replay.requested.v1
+    description: Exchange directo durable message.attachment-upload-replay.v1; cola bis.attachment-upload.replay.requested.v1 y DLQ bis.attachment-upload.replay.requested.v1.dlq.
+    messages:
+      requested:
+        $ref: '#/components/messages/MessageAttachmentUploadReplayRequested'
+  messageAttachmentReplayClosed:
+    address: message.attachment.upload.replay.closed.v1
+    description: Exchange directo durable message.attachment-upload.v1. Messaging administra su cola.
+    messages:
+      closed:
+        $ref: '#/components/messages/MessageAttachmentUploadReplayClosed'
+  deletion:
+    address: avatar.delete.v3
+    description: Exchange avatar.commands; cola bis.avatar.deletion.v3; DLQ bis.avatar.deletion.v3.dlq.
+    messages:
+      requested:
+        $ref: '#/components/messages/DeletionRequested'
+  attachmentCleanupClose:
+    address: attachment.cleanup.close.v1
+    description: Exchange directo durable bis.message-attachment-cleanup.v1. FS solicita el cierre a Messaging.
+    messages:
+      requested:
+        $ref: '#/components/messages/AttachmentCleanupClose'
+  linkedAttachmentDeletionRequest:
+    address: message.attachment.deletion.requested.v1
+    description: Exchange directo durable message.attachment-deletion.v1; cola bis.message.attachment-deletion.requested.v1.
+    messages:
+      requested:
+        $ref: '#/components/messages/LinkedAttachmentDeletionRequest'
+  linkedAttachmentDeletionResult:
+    address: message.attachment.deletion.result.v1
+    description: Exchange directo durable message.attachment-deletion.v1; Messaging administra su cola durable.
+    messages:
+      decided:
+        $ref: '#/components/messages/LinkedAttachmentDeletionResult'
+  attachmentCleanupWake:
+    address: attachment.cleanup.wake.v1
+    description: Exchange diferido bis.message-attachment-cleanup.delayed.v1; cola durable bis.message-attachment-cleanup.wake.v1.
+    messages:
+      wake:
+        $ref: '#/components/messages/AttachmentCleanupWake'
+  attachmentClosureResult:
+    address: attachment.cleanup.closure-result.v1
+    description: Exchange directo durable bis.message-attachment-cleanup.v1; cola durable bis.message-attachment-cleanup.closure-result.v1.
+    messages:
+      decided:
+        $ref: '#/components/messages/AttachmentClosureResult'
+  deletionResult:
+    address: avatar.deleted.v2
+    description: Exchange avatar.events; el servicio de perfiles declara su cola y binding.
+    messages:
+      completed:
+        $ref: '#/components/messages/DeletionCompleted'
+  emojiDeletion:
+    address: emoji.delete.v1
+    description: Exchange emoji.commands; cola bis.emoji.deletion.v1; DLQ bis.emoji.deletion.v1.dlq.
+    messages:
+      requested:
+        $ref: '#/components/messages/EmojiDeletionRequested'
+  emojiDeletionResult:
+    address: emoji.deleted.v1
+    description: Exchange emoji.events; el servicio de servidores declara su cola y binding.
+    messages:
+      completed:
+        $ref: '#/components/messages/EmojiDeletionCompleted'
+  serverIconValidation:
+    address: server-icon.validated.v1
+    description: Exchange server-icon.events; el servicio de servidores administra su cola.
+    messages:
+      completed:
+        $ref: '#/components/messages/ServerIconValidationCompleted'
+  serverIconThumbnail:
+    address: server-icon.thumbnail.completed.v1
+    description: Exchange server-icon.events; resultado terminal de la única miniatura por upload_id. El servicio de servidores administra su cola.
+    messages:
+      completed:
+        $ref: '#/components/messages/ServerIconThumbnailCompleted'
+  serverIconDeletion:
+    address: server-icon.delete.v1
+    description: Exchange server-icon.commands; cola bis.server-icon.deletion.v1; DLQ bis.server-icon.deletion.v1.dlq.
+    messages:
+      requested:
+        $ref: '#/components/messages/ServerIconDeletionRequested'
+  serverIconDeletionResult:
+    address: server-icon.deleted.v1
+    description: Exchange server-icon.events; el servicio de servidores declara su cola y binding.
+    messages:
+      completed:
+        $ref: '#/components/messages/ServerIconDeletionCompleted'
+operations:
+  publishThumbnailCompletion:
+    action: send
+    channel:
+      $ref: '#/channels/thumbnail'
+    description: AVAILABLE acredita generación GCS comprobada; FAILED es fallo terminal sin reactivación automática. La cancelación no emite resultado de miniatura.
+  validateUpload:
+    action: receive
+    channel:
+      $ref: '#/channels/gcsUpload'
+    description: ACK después de admitir inbox y tarea de validación en PostgreSQL; procesamiento recuperable independiente de la entrega.
+  publishValidation:
+    action: send
+    channel:
+      $ref: '#/channels/validation'
+  publishEmojiValidation:
+    action: send
+    channel:
+      $ref: '#/channels/emojiValidation'
+  confirmMessageUpload:
+    action: receive
+    channel:
+      $ref: '#/channels/gcsMessageUpload'
+    description: ACK después del commit que registra la generación, el outbox y la tarea de publicación, o tras resolver una entrega que no cambia la reserva. Una falla técnica solicita reentrega.
+  publishMessageAttachmentConfirmation:
+    action: send
+    channel:
+      $ref: '#/channels/messageAttachmentConfirmation'
+    description: Publicación persistente con confirm y detección de mensajes sin ruta. message_id, event_id y upload_id son el mismo UUID.
+  acceptMessageAttachmentReplay:
+    action: receive
+    channel:
+      $ref: '#/channels/messageAttachmentReplayRequest'
+    description: ACK después de decidir el replay de forma durable y confirmar la publicación de CLOSED cuando corresponda.
+  publishMessageAttachmentReplayClosed:
+    action: send
+    channel:
+      $ref: '#/channels/messageAttachmentReplayClosed'
+    description: Respuesta persistente de una reserva cerrada. message_id coincide con upload_id.
+  acceptDeletion:
+    action: receive
+    channel:
+      $ref: '#/channels/deletion'
+    description: ACK después de admitir baja y tareas; ejecución desde not_before, no antes.
+  requestAttachmentCleanupClosure:
+    action: send
+    channel:
+      $ref: '#/channels/attachmentCleanupClose'
+  admitLinkedAttachmentDeletion:
+    action: receive
+    channel:
+      $ref: '#/channels/linkedAttachmentDeletionRequest'
+  publishLinkedAttachmentDeletionResult:
+    action: send
+    channel:
+      $ref: '#/channels/linkedAttachmentDeletionResult'
+  publishAttachmentCleanupWake:
+    action: send
+    channel:
+      $ref: '#/channels/attachmentCleanupWake'
+  acceptAttachmentCleanupWake:
+    action: receive
+    channel:
+      $ref: '#/channels/attachmentCleanupWake'
+  acceptAttachmentCleanupClosure:
+    action: receive
+    channel:
+      $ref: '#/channels/attachmentClosureResult'
+  publishDeletionCompletion:
+    action: send
+    channel:
+      $ref: '#/channels/deletionResult'
+    description: Solo tras resolver versiones autorizadas y promociones inciertas; no acredita purga de retención.
+  acceptEmojiDeletion:
+    action: receive
+    channel:
+      $ref: '#/channels/emojiDeletion'
+    description: Misma admisión que acceptDeletion, con la familia pending/emojis/<upload_id> y emojis/<upload_id>, sin miniatura.
+  publishEmojiDeletionCompletion:
+    action: send
+    channel:
+      $ref: '#/channels/emojiDeletionResult'
+    description: Mismas garantías que publishDeletionCompletion.
+  publishServerIconValidation:
+    action: send
+    channel:
+      $ref: '#/channels/serverIconValidation'
+  publishServerIconThumbnailCompletion:
+    action: send
+    channel:
+      $ref: '#/channels/serverIconThumbnail'
+    description: Mismas garantías que publishThumbnailCompletion, para la miniatura de un ícono de servidor.
+  acceptServerIconDeletion:
+    action: receive
+    channel:
+      $ref: '#/channels/serverIconDeletion'
+    description: Misma admisión que acceptDeletion, con la familia pending/server-icons/<upload_id>, server-icons/<upload_id> y su miniatura thumbnails/<upload_id>.webp.
+  publishServerIconDeletionCompletion:
+    action: send
+    channel:
+      $ref: '#/channels/serverIconDeletionResult'
+    description: Mismas garantías que publishDeletionCompletion.
+components:
+  messages:
+    MessageAttachmentUploadReplayRequested:
+      name: MessageAttachmentUploadReplayRequested.v1
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        type: object
+        additionalProperties: false
+        required: [event_type, upload_id]
+        properties:
+          event_type: {const: MessageAttachmentUploadReplayRequested.v1}
+          upload_id:
+            $ref: '#/components/schemas/Identity'
+    MessageAttachmentUploadReplayClosed:
+      name: MessageAttachmentUploadReplayClosed.v1
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        type: object
+        additionalProperties: false
+        required: [event_type, upload_id]
+        properties:
+          event_type: {const: MessageAttachmentUploadReplayClosed.v1}
+          upload_id:
+            $ref: '#/components/schemas/Identity'
+    MessageAttachmentUploadConfirmed:
+      name: MessageAttachmentUploadConfirmed.v1
+      correlationId:
+        location: $message.payload#/event_id
+      payload:
+        type: object
+        additionalProperties: false
+        required: [event_type, event_id, upload_id, generation, confirmed_at]
+        properties:
+          event_type: {const: MessageAttachmentUploadConfirmed.v1}
+          event_id:
+            $ref: '#/components/schemas/Identity'
+          upload_id:
+            $ref: '#/components/schemas/Identity'
+          generation:
+            $ref: '#/components/schemas/Generation'
+          confirmed_at:
+            $ref: '#/components/schemas/Timestamp'
+    LinkedAttachmentDeletionRequest:
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        type: object
+        required: [deletion_id, upload_id, message_id, actor_id, scope_type, scope_id]
+        properties:
+          deletion_id: {type: string, format: uuid}
+          upload_id: {type: string, format: uuid}
+          message_id: {type: string, format: uuid}
+          actor_id: {type: string, pattern: '^[a-z0-9._-]{3,22}$'}
+          scope_type: {type: string, enum: [channel, dm]}
+          scope_id: {type: string, format: uuid}
+    LinkedAttachmentDeletionResult:
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        type: object
+        required: [deletion_id, upload_id, result]
+        properties:
+          deletion_id: {type: string, format: uuid}
+          upload_id: {type: string, format: uuid}
+          result: {type: string, enum: [COMPLETED, FAILED]}
+    AttachmentCleanupWake:
+      correlationId:
+        location: $message.payload#/upload_id
+      headers:
+        type: object
+        properties:
+          x-delay: {type: integer, minimum: 0, description: Demora en milisegundos}
+      payload:
+        type: object
+        required: [upload_id]
+        properties:
+          upload_id: {type: string, format: uuid}
+    AttachmentCleanupClose:
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        type: object
+        required: [upload_id, actor_id, scope_type, scope_id, eligible_at]
+        properties:
+          upload_id: {type: string, format: uuid}
+          actor_id: {type: string, pattern: '^[a-z0-9._-]{3,22}$'}
+          scope_type: {type: string, enum: [channel, dm]}
+          scope_id: {type: string, format: uuid}
+          eligible_at: {type: string, format: date-time}
+    AttachmentClosureResult:
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        type: object
+        required: [upload_id, result]
+        properties:
+          upload_id: {type: string, format: uuid}
+          result: {type: string, enum: [CLOSED, LINKED, NOT_DUE, CONFLICT]}
+    ThumbnailCompleted:
+      name: AvatarThumbnailCompleted.v1
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        $ref: '#/components/schemas/AvatarThumbnail'
+    ServerIconThumbnailCompleted:
+      name: ServerIconThumbnailCompleted.v1
+      description: Resultado terminal de la miniatura del ícono de un servidor. Mismos campos y garantías que AvatarThumbnailCompleted.v1.
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        $ref: '#/components/schemas/ServerIconThumbnail'
+    GcsFinalized:
+      name: GcsObjectFinalized
+      title: Carga finalizada en bucket pendiente
+      description: Atributos Pub/Sub y payload GCS coinciden; bucket permitido y claves pending/UUID o pending/emojis/UUID.
+      headers:
+        type: object
+        required: [eventType, payloadFormat, bucketId, objectId, objectGeneration]
+        properties:
+          eventType:
+            const: OBJECT_FINALIZE
+          payloadFormat:
+            const: JSON_API_V1
+          bucketId:
+            type: string
+            minLength: 1
+          objectId:
+            type: string
+            pattern: '^pending/(emojis/)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+          objectGeneration:
+            type: string
+            pattern: '^[1-9][0-9]*$'
+      payload:
+        type: object
+        required: [bucket, name, generation, timeCreated]
+        properties:
+          bucket:
+            type: string
+            minLength: 1
+          name:
+            type: string
+            pattern: '^pending/(emojis/)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+          generation:
+            type: string
+            pattern: '^[1-9][0-9]*$'
+          timeCreated:
+            type: string
+            format: date-time
+    GcsMessageUploadFinalized:
+      name: GcsMessageUploadFinalized
+      description: Clave reservada y bucket configurado. Los atributos y el payload deben coincidir en bucket, objeto y generación.
+      headers:
+        type: object
+        required: [eventType, payloadFormat, bucketId, objectId, objectGeneration]
+        properties:
+          eventType:
+            const: OBJECT_FINALIZE
+          payloadFormat:
+            const: JSON_API_V1
+          bucketId:
+            type: string
+            minLength: 1
+          objectId:
+            type: string
+            minLength: 1
+          objectGeneration:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+      payload:
+        type: object
+        required: [bucket, name, generation, size, timeCreated]
+        properties:
+          bucket:
+            type: string
+            minLength: 1
+          name:
+            type: string
+            minLength: 1
+          generation:
+            type: string
+            pattern: '^[1-9][0-9]{0,18}$'
+          size:
+            type: string
+            pattern: '^(?:[1-9][0-9]{0,6}|[12][0-9]{7}|30000000)$'
+          timeCreated:
+            type: string
+            format: date-time
+    ValidationCompleted:
+      name: AvatarValidationCompleted.v1
+      description: APPROVED acredita tamaño, formato y estructura dentro de los límites configurados de dimensiones y píxeles (defaults de 8192 por dirección y 10000000 píxeles totales, inclusive), sin decodificación completa ni antivirus. REJECTED es negativo concluyente; error técnico no produce rechazo.
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        $ref: '#/components/schemas/Validation'
+    EmojiValidationCompleted:
+      name: EmojiValidationCompleted.v1
+      description: Resultado de validación de un emoji. Las reglas de contenido son las mismas que para avatares.
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        $ref: '#/components/schemas/EmojiValidation'
+    DeletionRequested:
+      name: AvatarObjectsDeletionRequested.v3
+      description: >-
+        deletion_id identifica baja estable. Nueva ejecución incrementa request_no
+        y cambia event_id, conservando alcance. Duplicados no reinician contadores.
+        Máximo cinco intentos técnicos totales por ciclo, con backoff desde diez segundos.
+        Los objetos pertenecen al mismo upload_id. El servicio de perfiles calcula not_before como
+        vencimiento de URL más un minuto. Se autorizan copias comprobadas del mismo intento.
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        $ref: '#/components/schemas/Deletion'
+    DeletionCompleted:
+      name: AvatarObjectsDeletionCompleted.v2
+      description: Confirmación estable por baja. El servicio de perfiles guarda inbox y resultado juntos; duplicados no afectan cargas nuevas.
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        $ref: '#/components/schemas/DeletionResult'
+    EmojiDeletionRequested:
+      name: EmojiObjectsDeletionRequested.v1
+      description: >-
+        Mismas reglas que AvatarObjectsDeletionRequested.v3 para el emoji upload_id. El servicio
+        de servidores calcula not_before como vencimiento de URL de carga más un minuto.
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        $ref: '#/components/schemas/EmojiDeletion'
+    EmojiDeletionCompleted:
+      name: EmojiObjectsDeletionCompleted.v1
+      description: Confirmación estable por baja de emoji. El servicio de servidores la registra antes de ACK.
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        $ref: '#/components/schemas/EmojiDeletionResult'
+    ServerIconValidationCompleted:
+      name: ServerIconValidationCompleted.v1
+      description: Resultado de validación del ícono de un servidor. Mismas reglas de contenido que un avatar.
+      correlationId:
+        location: $message.payload#/upload_id
+      payload:
+        $ref: '#/components/schemas/ServerIconValidation'
+    ServerIconDeletionRequested:
+      name: ServerIconObjectsDeletionRequested.v1
+      description: >-
+        Mismas reglas que AvatarObjectsDeletionRequested.v3 para el ícono upload_id, incluida su
+        miniatura. El servicio de servidores calcula not_before como vencimiento de URL de carga
+        más un minuto.
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        $ref: '#/components/schemas/ServerIconDeletion'
+    ServerIconDeletionCompleted:
+      name: ServerIconObjectsDeletionCompleted.v1
+      description: Confirmación estable por baja de ícono de servidor. El servicio de servidores la registra antes de ACK.
+      correlationId:
+        location: $message.payload#/deletion_id
+      payload:
+        $ref: '#/components/schemas/ServerIconDeletionResult'
+  schemas:
+    AvatarThumbnail:
+      allOf:
+        - $ref: '#/components/schemas/Thumbnail'
+        - properties:
+            event_type:
+              const: AvatarThumbnailCompleted.v1
+    ServerIconThumbnail:
+      allOf:
+        - $ref: '#/components/schemas/Thumbnail'
+        - properties:
+            event_type:
+              const: ServerIconThumbnailCompleted.v1
+    Thumbnail:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, upload_id, completed_at, outcome]
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          type: string
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        completed_at:
+          $ref: '#/components/schemas/Timestamp'
+        outcome:
+          enum: [AVAILABLE, FAILED]
+        thumbnail_bucket:
+          type: string
+          minLength: 1
+        thumbnail_object:
+          type: string
+          pattern: '^thumbnails/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.webp$'
+        thumbnail_generation:
+          $ref: '#/components/schemas/Generation'
+        content_type:
+          const: image/webp
+        size_bytes:
+          type: integer
+          minimum: 1
+          maximum: 300000
+        width:
+          type: integer
+          minimum: 1
+          maximum: 256
+        height:
+          type: integer
+          minimum: 1
+          maximum: 256
+        reason:
+          type: string
+          enum: [OUTPUT_TOO_LARGE, INVALID_OUTPUT, INVALID_OUTPUT_DIMENSIONS, TECHNICAL_ATTEMPTS_EXHAUSTED]
+      oneOf:
+        - required: [thumbnail_bucket, thumbnail_object, thumbnail_generation, content_type, size_bytes, width, height]
+          properties:
+            outcome:
+              const: AVAILABLE
+          not:
+            required: [reason]
+        - required: [reason]
+          properties:
+            outcome:
+              const: FAILED
+          not:
+            anyOf:
+              - required: [thumbnail_bucket]
+              - required: [thumbnail_object]
+              - required: [thumbnail_generation]
+              - required: [content_type]
+              - required: [size_bytes]
+              - required: [width]
+              - required: [height]
+    Timestamp:
+      type: string
+      format: date-time
+      description: UTC; FS emite hasta seis decimales. Truncar a microsegundos al persistir/comparar, sin cambiar mensajes reenviados.
+    Identity:
+      type: string
+      format: uuid
+    Generation:
+      type: integer
+      format: int64
+      minimum: 1
+      maximum: 9223372036854775807
+    ObjectReference:
+      type: object
+      additionalProperties: false
+      required: [bucket, object, generation]
+      properties:
+        bucket:
+          type: string
+          minLength: 1
+          description: Bucket pendiente o validado permitido.
+        object:
+          type: string
+          pattern: '^(pending|avatars)/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+        generation:
+          $ref: '#/components/schemas/Generation'
+    Validation:
+      allOf:
+        - $ref: '#/components/schemas/ImageValidation'
+        - properties:
+            event_type:
+              const: AvatarValidationCompleted.v1
+            source_object:
+              pattern: '^pending/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+            validated_object:
+              pattern: '^avatars/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+    EmojiValidation:
+      allOf:
+        - $ref: '#/components/schemas/ImageValidation'
+        - properties:
+            event_type:
+              const: EmojiValidationCompleted.v1
+            source_object:
+              pattern: '^pending/emojis/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+            validated_object:
+              pattern: '^emojis/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+    ServerIconValidation:
+      allOf:
+        - $ref: '#/components/schemas/ImageValidation'
+        - properties:
+            event_type:
+              const: ServerIconValidationCompleted.v1
+            source_object:
+              pattern: '^pending/server-icons/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+            validated_object:
+              pattern: '^server-icons/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$'
+    ImageValidation:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, upload_id, outcome, source_bucket, source_object, source_generation, uploaded_at, validated_at]
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          type: string
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        outcome:
+          enum: [APPROVED, REJECTED]
+        source_bucket:
+          type: string
+          minLength: 1
+        source_object:
+          type: string
+        source_generation:
+          $ref: '#/components/schemas/Generation'
+        uploaded_at:
+          $ref: '#/components/schemas/Timestamp'
+        validated_at:
+          $ref: '#/components/schemas/Timestamp'
+        validated_bucket:
+          type: string
+          minLength: 1
+        validated_object:
+          type: string
+        validated_generation:
+          $ref: '#/components/schemas/Generation'
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+          minimum: 0
+        reason:
+          type: [string, 'null']
+          maxLength: 200
+      oneOf:
+        - required: [validated_bucket, validated_object, validated_generation, content_type, size_bytes]
+          properties:
+            outcome:
+              const: APPROVED
+            reason:
+              type: 'null'
+            content_type:
+              enum: [image/png, image/jpeg, image/webp]
+            size_bytes:
+              minimum: 1
+              maximum: 5000000
+        - required: [reason]
+          properties:
+            outcome:
+              const: REJECTED
+            reason:
+              type: string
+              minLength: 1
+          not:
+            anyOf:
+              - required: [validated_bucket]
+              - required: [validated_object]
+              - required: [validated_generation]
+    Deletion:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, deletion_id, request_no, upload_id, reason, not_before]
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          const: AvatarObjectsDeletionRequested.v3
+        deletion_id:
+          $ref: '#/components/schemas/Identity'
+        request_no:
+          type: integer
+          minimum: 1
+          maximum: 9223372036854775807
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        not_before:
+          $ref: '#/components/schemas/Timestamp'
+    DeletionResult:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, deletion_id, upload_id, request_no, outcome, completed_at]
+      properties:
+        request_no:
+          type: integer
+          minimum: 1
+          maximum: 9223372036854775807
+        outcome:
+          const: COMPLETED
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          const: AvatarObjectsDeletionCompleted.v2
+        deletion_id:
+          $ref: '#/components/schemas/Identity'
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        completed_at:
+          $ref: '#/components/schemas/Timestamp'
+    EmojiDeletion:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, deletion_id, request_no, upload_id, reason, not_before]
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          const: EmojiObjectsDeletionRequested.v1
+        deletion_id:
+          $ref: '#/components/schemas/Identity'
+        request_no:
+          type: integer
+          minimum: 1
+          maximum: 9223372036854775807
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        not_before:
+          $ref: '#/components/schemas/Timestamp'
+    EmojiDeletionResult:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, deletion_id, upload_id, request_no, outcome, completed_at]
+      properties:
+        request_no:
+          type: integer
+          minimum: 1
+          maximum: 9223372036854775807
+        outcome:
+          const: COMPLETED
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          const: EmojiObjectsDeletionCompleted.v1
+        deletion_id:
+          $ref: '#/components/schemas/Identity'
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        completed_at:
+          $ref: '#/components/schemas/Timestamp'
+    ServerIconDeletion:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, deletion_id, request_no, upload_id, reason, not_before]
+      properties:
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          const: ServerIconObjectsDeletionRequested.v1
+        deletion_id:
+          $ref: '#/components/schemas/Identity'
+        request_no:
+          type: integer
+          minimum: 1
+          maximum: 9223372036854775807
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+        not_before:
+          $ref: '#/components/schemas/Timestamp'
+    ServerIconDeletionResult:
+      type: object
+      additionalProperties: false
+      required: [event_id, event_type, deletion_id, upload_id, request_no, outcome, completed_at]
+      properties:
+        request_no:
+          type: integer
+          minimum: 1
+          maximum: 9223372036854775807
+        outcome:
+          const: COMPLETED
+        event_id:
+          $ref: '#/components/schemas/Identity'
+        event_type:
+          const: ServerIconObjectsDeletionCompleted.v1
+        deletion_id:
+          $ref: '#/components/schemas/Identity'
+        upload_id:
+          $ref: '#/components/schemas/Identity'
+        completed_at:
+          $ref: '#/components/schemas/Timestamp'
